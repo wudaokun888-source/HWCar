@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,7 +39,8 @@ internal class WirelessSettingsState(context: Context) {
 
     var wiredOnly by mutableStateOf(prefs.wiredOnly)
         private set
-    var preferredConnection by mutableStateOf(prefs.preferredConnection)
+    // Int 箱型 state 每次写都要多分配一个 Integer，换专用实现少一次装箱。
+    var preferredConnection by mutableIntStateOf(prefs.preferredConnection)
         private set
     var connectOnBluetooth by mutableStateOf(prefs.connectOnBluetooth)
         private set

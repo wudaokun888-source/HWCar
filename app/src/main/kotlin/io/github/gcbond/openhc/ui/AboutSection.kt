@@ -1,7 +1,6 @@
 package io.github.gcbond.openhc.ui
 
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,9 +26,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -38,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.net.toUri
 import io.github.gcbond.openhc.BuildConfig
 import io.github.gcbond.openhc.R
 import io.github.gcbond.openhc.security.Guard
@@ -74,18 +74,24 @@ internal fun AboutSection(onOpenReward: () -> Unit) {
     }
 }
 
-/** 当前车机屏幕的实际像素和 dp，用来核对界面是按多大屏排的。 */
+/**
+ * 当前车机屏幕的实际像素和 dp，用来核对界面是按多大屏排的。
+ *
+ * 取的是窗口容器尺寸（[LocalWindowInfo]），不是 Configuration.screenWidthDp：
+ * targetSdk 高了以后 screenWidthDp 已经把状态栏/导航栏扣掉、还取整到整 dp，
+ * 车机上量出来会比真实屏幕小一圈，和"界面按实际屏幕自适应"的说法对不上。
+ */
 @Composable
 private fun CurrentScreenRow() {
-    val configuration = LocalConfiguration.current
+    val container = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current
-    val pxW = (configuration.screenWidthDp * density.density).roundToInt()
-    val pxH = (configuration.screenHeightDp * density.density).roundToInt()
-    val dpW = configuration.screenWidthDp
-    val dpH = configuration.screenHeightDp
+    val pxW = container.width
+    val pxH = container.height
+    val dpW = with(density) { pxW.toDp().value.roundToInt() }
+    val dpH = with(density) { pxH.toDp().value.roundToInt() }
     GroupRow(spacing = 4.dp) {
         RowTitle("当前屏幕")
-        RowDescription("${pxW} × ${pxH} 像素 · ${dpW} × ${dpH} dp · ${configuration.densityDpi} dpi")
+        RowDescription("$pxW × $pxH 像素 · $dpW × $dpH dp · ${density.density * 160f} dpi")
         RowDescription("界面按车机实际屏幕自适应，换车、换分辨率都不用改设置。")
     }
 }
@@ -100,14 +106,14 @@ private fun AuthorRow() {
         InfoLine("作者", AUTHOR_NAME)
         InfoLine("项目地址", "github.com/wudaokun888-source/HWCar") {
             runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL)))
+                context.startActivity(Intent(Intent.ACTION_VIEW, REPO_URL.toUri()))
             }.onFailure {
                 Toast.makeText(context, "没有可用的浏览器，地址：$REPO_URL", Toast.LENGTH_LONG).show()
             }
         }
         InfoLine("原项目", "OpenHC（GPL-3.0）· github.com/GGBondLab/OpenHC") {
             runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UPSTREAM_URL)))
+                context.startActivity(Intent(Intent.ACTION_VIEW, UPSTREAM_URL.toUri()))
             }.onFailure {
                 Toast.makeText(context, "没有可用的浏览器，地址：$UPSTREAM_URL", Toast.LENGTH_LONG).show()
             }

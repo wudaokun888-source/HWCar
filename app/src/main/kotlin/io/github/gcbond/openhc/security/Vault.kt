@@ -27,7 +27,7 @@ internal object Vault {
     const val UPSTREAM = "XxU5ayo2UQwNfAYgQgNjeDZhUWQtVx0mUy0seXZDDkYEXTE="
 
     /** 本应用发布证书的 SHA-256（小写十六进制），用来判断安装包是不是官方构建。 */
-    const val CERT_SHA256 = "B1UpfWg7S0JeIUssBVApL2s+TUcLdkVxDlh7fW9oTRFfdBQsAAUsLG5uRkJZLEd5AgQvImhqThRYLRZ8AwB4KA=="
+    const val CERT_SHA256 = "VVJ8eW1uSRBYdhQrBwcveGg6SxpfdkYtUgJ/LDs8GxVfJxB+BFN0em44SRoPdhcrDwJ7LG8+G0UPJRFxBFgoIg=="
 
     /** 正式包名 */
     const val PACKAGE = "VA4gNTF7HUIYOx4hWQo="

@@ -3,7 +3,7 @@
 HWCar 是运行在安卓车机上的 HiCar 接收端。手机通过 USB 数据线或无线方式连接车机后，画面、声音与触摸控制由车机端负责呈现与回传，把手机上的导航、音乐与通话接到车机屏幕上使用。
 
 - 包名：`com.hwcar.link`
-- 版本：1.3.11（versionCode 10311）
+- 版本：1.3.12（versionCode 10312）
 - 平台：Android 车机（车机横屏布局，其他分辨率自适应）
 - 适配：华为 / 荣耀手机，兼容鸿蒙系统的投屏协议
 
@@ -41,7 +41,9 @@ tools/btprobe   蓝牙实测小工具
 ./gradlew :app:assembleRelease
 ```
 
-发布签名不随仓库分发：把 `storeFile`、`storePassword`、`keyAlias`、`keyPassword` 写入一份配置文件，用环境变量 `OPENHC_SIGNING` 指向它；未提供时输出未签名包。
+发布签名不随仓库分发：把 `storeFile`、`storePassword`、`keyAlias`、`keyPassword` 写入一份配置文件，用环境变量 `OPENHC_SIGNING` 指向它。
+
+出发布包时构建脚本会校验密钥库里证书的 SHA-256 是否等于安装包自检常量（`Vault.CERT_SHA256` 与 `hwguard.c` 的 `C0`），不一致直接中止，缺签名配置也中止——避免打出装不上、或装上被判成二次打包的包。
 
 连接参数（`openhc-identity.json`）同样不进仓库，用环境变量 `OPENHC_IDENTITY_DIR` 指向只包含该文件的目录，构建时打包进 assets；格式见 `docs/identity.example.json`。
 

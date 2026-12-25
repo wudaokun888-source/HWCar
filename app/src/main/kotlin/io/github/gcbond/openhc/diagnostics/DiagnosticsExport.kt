@@ -1,12 +1,12 @@
 package io.github.gcbond.openhc.diagnostics
 
-import android.annotation.TargetApi
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.annotation.RequiresApi
 import io.github.gcbond.openhc.BuildConfig
 import io.github.gcbond.openhc.IdentityLoader
 import io.github.gcbond.openhc.connection.DeviceInfo
@@ -55,7 +55,7 @@ internal object DiagnosticsExport {
         }
     }
 
-    @TargetApi(Build.VERSION_CODES.Q)
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun saveToDownloads(app: Context, name: String, now: Date): Result {
         val resolver = app.contentResolver
         val values = ContentValues().apply {

@@ -1,3 +1,6 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+
 import java.util.Properties
 
 plugins {
@@ -36,6 +39,21 @@ val identityDir: File? = (
         }
     }
 
+// 发布证书 DER 的 SHA-256，必须与安装包自检里的常量（Kotlin 侧 Vault.CERT_SHA256、
+// 本地库 hwguard.c 的 C0）指向同一张证书。指纹本身随 APK 公开，写在构建脚本里不算泄密；
+// 放在这里是为了让"换错密钥库出包"在构建期就失败，而不是装到机器上才发现自检不过、无法覆盖安装。
+val publishCertSha256 = "b31b4b732cfc0fbc16595c4eec27b0e652b6329a7479ecec8c6762efe0c939e9"
+
+fun keystoreCertSha256(props: Properties): String {
+    val storeFile = file(props.getProperty("storeFile"))
+    require(storeFile.isFile) { "签名配置文件里的 storeFile 不存在：$storeFile" }
+    val store = KeyStore.getInstance(storeFile, props.getProperty("storePassword")!!.toCharArray())
+    val cert = store.getCertificate(props.getProperty("keyAlias"))
+        ?: throw GradleException("密钥库里没有别名 ${props.getProperty("keyAlias")} 的证书")
+    val digest = MessageDigest.getInstance("SHA-256").digest(cert.encoded)
+    return digest.joinToString("") { "%02x".format(it) }
+}
+
 android {
     namespace = "io.github.gcbond.openhc"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -45,8 +63,8 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         // versionCode = 主版本 × 10000 + 次版本 × 100 + 补丁号。
-        versionCode = 10311
-        versionName = "1.3.11"
+        versionCode = 10312
+        versionName = "1.3.12"
 
         // 安装包自检的本地实现，源码见 src/main/cpp。各 ABI 都编，避免影响平台层已有的 so。
         externalNativeBuild {
@@ -75,6 +93,17 @@ android {
     signingConfigs {
         signingProperties?.let { props ->
             create("release") {
+                // 出包前先确认这把密钥的证书就是安装包自检认的那张，否则打出来的包在真机上会判"疑似二次打包"，
+                // 也无法覆盖安装旧版本。
+                val actual = keystoreCertSha256(props)
+                if (actual != publishCertSha256) {
+                    throw GradleException(
+                        "签名证书 SHA-256 与安装包自检常量不一致：\n" +
+                            "  密钥库 ${props.getProperty("storeFile")} 的证书 = $actual\n" +
+                            "  Vault.CERT_SHA256 / hwguard.c 的 C0   = $publishCertSha256\n" +
+                            "换密钥库时三处必须一起改，否则发布包会自检不过、覆盖安装失败。",
+                    )
+                }
                 storeFile = file(props.getProperty("storeFile"))
                 storePassword = props.getProperty("storePassword")
                 keyAlias = props.getProperty("keyAlias")
@@ -135,4 +164,20 @@ dependencies {
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)
+}
+
+// 发布包必须签名：没有 OPENHC_SIGNING / local.properties 的 openhc.signing 时，
+// release 会产出未签名包，装的时候被系统直接拒（INSTALL_PARSE_FAILED_NO_CERTIFICATES），
+// 或者在别处补签后与自检常量对不上。这类错误在构建期就拦下来。
+gradle.taskGraph.whenReady {
+    val wantsRelease = allTasks.any {
+        it.project == project && (it.name == "packageRelease" || it.name == "assembleRelease" ||
+            it.name == "bundleRelease" || it.name == "packageReleaseUniversalApk")
+    }
+    if (wantsRelease && signingProperties == null) {
+        throw GradleException(
+            "要出发布包，但没找到签名配置。用环境变量 OPENHC_SIGNING 或 local.properties 的 " +
+                "openhc.signing 指向一份含 storeFile/storePassword/keyAlias/keyPassword 的配置文件。",
+        )
+    }
 }
