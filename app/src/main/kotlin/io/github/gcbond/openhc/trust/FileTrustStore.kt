@@ -83,6 +83,23 @@ class FileTrustStore private constructor(
          * 用户确认清除时：把损坏的信任库文件改名留存（`trust-store.bin.bad-时间`，排查用），之后 [open] 得到空库。
          * 没有文件时返回 null。
          */
+
+    /**
+     * 把 [source] 改名为 [target]，[target] 已存在时覆盖。
+     *
+     * Android / Linux 上 rename 本身就能覆盖，第一次 renameTo 即成功，语义仍是原子的；
+     * 某些文件系统（Windows、部分外接存储）不允许 rename 覆盖已有文件，这时先删目标再改名，
+     * 避免出现"第二次配对就写不进去"的情况。
+     */
+    @Throws(IOException::class)
+    private fun replaceByRename(source: File, target: File) {
+        if (source.renameTo(target)) return
+        if (target.exists() && !target.delete()) {
+            throw IOException("无法覆盖 ${target.name}")
+        }
+        if (!source.renameTo(target)) throw IOException("把 ${source.name} 改名为 ${target.name} 失败")
+    }
+
         @Throws(IOException::class)
         fun setAside(dir: File, wallClockMillis: Long): File? {
             val file = File(dir, FILE_NAME)
@@ -90,7 +107,7 @@ class FileTrustStore private constructor(
             var target = File(dir, SET_ASIDE_PREFIX + wallClockMillis)
             var n = 1
             while (target.exists()) target = File(dir, SET_ASIDE_PREFIX + wallClockMillis + "-" + n++)
-            if (!file.renameTo(target)) throw IOException("把 ${file.name} 改名为 ${target.name} 失败")
+            replaceByRename(file, target)
             return target
         }
 
@@ -108,7 +125,7 @@ class FileTrustStore private constructor(
                     out.flush()
                     out.fd.sync()
                 }
-                if (!temp.renameTo(target)) throw IOException("把临时文件改名为 ${target.name} 失败")
+                replaceByRename(temp, target)
             } catch (e: IOException) {
                 temp.delete()
                 throw e
