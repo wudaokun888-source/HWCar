@@ -98,7 +98,7 @@ private fun AuthorRow() {
     GroupRow(spacing = 6.dp) {
         RowTitle("作者与来源")
         InfoLine("作者", AUTHOR_NAME)
-        InfoLine("项目地址", "github.com/wudaokun-rgb/hwcar") {
+        InfoLine("项目地址", "github.com/wudaokun888-source/HWCar") {
             runCatching {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL)))
             }.onFailure {
