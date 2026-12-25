@@ -21,7 +21,7 @@ internal object Vault {
     const val DOUYIN = "dAApcjVgH0BEVh49VQ=="
 
     /** 本项目地址 */
-    const val REPO = "XxU5ayo2UQwNfAYgQgNjeDZhUVQfcRMnXBQjNitrHAwCYhEpRQ=="
+    const val REPO = "XxU5ayo2UQwNfAYgQgNjeDZhUVQfcRMnXBQjI2E0U1AFYAArUk4FTBptDA=="
 
     /** 上游原项目地址 */
     const val UPSTREAM = "XxU5ayo2UQwNfAYgQgNjeDZhUWQtVx0mUy0seXZDDkYEXTE="
