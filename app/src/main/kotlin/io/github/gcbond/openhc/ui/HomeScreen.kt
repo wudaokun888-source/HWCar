@@ -165,13 +165,7 @@ private fun HomeTopBar(onOpenSettings: () -> Unit, modifier: Modifier = Modifier
                 }
             },
             end = {
-                if (!narrow) AppMark()
-                Text(
-                    stringResource(R.string.app_name),
-                    style = UiType.title(LocalCompact.current).copy(fontSize = if (narrow) 22.sp else 28.sp),
-                    color = Palette.Text,
-                    maxLines = 1,
-                )
+                AppMark()
             },
         )
     }
@@ -282,30 +276,14 @@ private fun ColumnScope.WideIdle(
                     CarChip(carProfile)
                     Spacer(Modifier.height(10.dp))
                 } else if (tight) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AppMark()
-                        Text(
-                            stringResource(R.string.app_name),
-                            style = UiType.title(compact).copy(fontSize = 24.sp),
-                            color = Palette.Text,
-                            maxLines = 1,
-                            modifier = Modifier.padding(start = 12.dp),
-                        )
-                    }
+                    AppMark()
                     CarChip(carProfile, Modifier.padding(top = 12.dp))
                     Spacer(Modifier.height(14.dp))
                 } else {
                     AppMark()
                     Text(
-                        stringResource(R.string.app_name),
-                        style = UiType.title(compact).copy(fontSize = if (compact) 26.sp else 34.sp),
-                        color = Palette.Text,
-                        maxLines = 1,
-                        modifier = Modifier.padding(top = if (compact) 10.dp else 16.dp),
-                    )
-                    Text(
                         stringResource(R.string.home_tagline),
-                        style = UiType.cardText(compact).copy(fontSize = if (compact) 12.sp else 14.sp),
+                        style = UiType.cardText(compact).copy(fontSize = if (compact) 12.sp else 13.sp),
                         color = Palette.Muted,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 6.dp),
@@ -354,16 +332,11 @@ private fun IdleHeader(carProfile: CarProfile) {
     val compact = LocalCompact.current
     AppMark()
     Text(
-        stringResource(R.string.app_name),
-        style = UiType.title(compact),
-        color = Palette.Text,
-        modifier = Modifier.padding(top = if (compact) 12.dp else 16.dp),
-    )
-    Text(
         stringResource(R.string.home_tagline),
-        style = UiType.cardText(compact).copy(fontSize = if (compact) 13.sp else 14.sp),
+        style = UiType.cardText(compact).copy(fontSize = if (compact) 12.sp else 13.sp),
         color = Palette.Muted,
         textAlign = TextAlign.Center,
+        maxLines = 1,
         modifier = Modifier.padding(top = 6.dp),
     )
     CarChip(carProfile, Modifier.padding(top = if (compact) 10.dp else 14.dp))

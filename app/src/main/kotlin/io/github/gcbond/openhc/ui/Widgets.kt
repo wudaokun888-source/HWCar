@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -73,6 +75,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -101,23 +104,28 @@ internal fun PageTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** 首页上的应用标记：和桌面图标同一套渐变（深青 → 亮蓝）的圆角方块，里面「HC」。 */
+/** 首页上的品牌标记：华为花瓣 + HarmonyOS 字标，横排；深色主题用白色字标。 */
 @Composable
 internal fun AppMark(modifier: Modifier = Modifier) {
     val compact = LocalCompact.current
-    val size = if (compact) 38.dp else 46.dp
-    Box(
-        modifier
-            .size(size)
-            .shadow(if (Palette.dark) 0.dp else 10.dp, RoundedCornerShape(size * 0.28f), clip = false)
-            .clip(RoundedCornerShape(size * 0.28f))
-            .background(Brush.linearGradient(Palette.BrandGradient)),
-        contentAlignment = Alignment.Center,
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 9.dp),
     ) {
-        Text(
-            "HC",
-            style = TextStyle(fontSize = if (compact) 15.sp else 18.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
-            color = Color.White,
+        Image(
+            painter = painterResource(R.drawable.brand_huawei),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.height(if (compact) 22.dp else 30.dp),
+        )
+        Image(
+            painter = painterResource(
+                if (Palette.dark) R.drawable.brand_harmonyos_light else R.drawable.brand_harmonyos_dark,
+            ),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.height(if (compact) 11.dp else 15.dp),
         )
     }
 }
@@ -210,6 +218,7 @@ internal fun CardBox(
         content = content,
     )
 }
+
 
 /** 卡片左上角的图标：渐变圆角方块里一个白色图标（和桌面图标一套色）。 */
 @Composable
