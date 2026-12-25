@@ -82,8 +82,10 @@ object Guard {
             (bits and NativeGuard.CERT_OK) != 0 &&
             (bits and NativeGuard.PACKAGE_OK) != 0
 
+        // 本地库没加载时 bits 是 -1，-1 and TRACED 会恒为真，所以先确认位掩码有效再看这一位。
+        val nativeTraced = bits >= 0 && (bits and NativeGuard.TRACED) != 0
         val attached = runCatching {
-            Debug.isDebuggerConnected() || Debug.waitingForDebugger() || (bits and NativeGuard.TRACED) != 0
+            Debug.isDebuggerConnected() || Debug.waitingForDebugger() || nativeTraced
         }.getOrDefault(false)
 
         val official = javaOk && (bits < 0 || nativeOk)

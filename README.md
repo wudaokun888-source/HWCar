@@ -49,6 +49,10 @@ tools/btprobe   蓝牙实测小工具
 
 应用申请的权限用于连接与投屏本身：USB 访问、本地网络、蓝牙、前台服务与悬浮窗。所有数据在手机与车机之间直连传输，不上传服务器。
 
-## 许可
+## 许可与来源
 
-本项目遵循仓库内 `LICENSE` 所载协议发布，第三方组件与许可声明见 `docs/THIRD_PARTY_NOTICES.md`。
+本项目遵循仓库内 `LICENSE` 所载协议（GNU General Public License v3.0）发布。
+
+本项目基于 OpenHC（https://github.com/GGBondLab/OpenHC，GPL-3.0）修改而来，改动包括：包名与应用名改为 HWCar、自有界面与设计系统、车型与车标适配、设置与首连引导、安装包自检的本地实现、诊断导出与本仓库的构建发布脚本。再分发时须一并提供对应源码，并保留原作者与来源说明。
+
+第三方组件与许可声明见 `docs/THIRD_PARTY_NOTICES.md`。
