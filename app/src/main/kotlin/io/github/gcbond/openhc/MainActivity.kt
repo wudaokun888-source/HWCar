@@ -349,7 +349,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val TAG = "OpenHC-App"
+        const val TAG = "HWCar-App"
     }
 }
 

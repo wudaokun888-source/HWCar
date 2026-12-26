@@ -305,7 +305,7 @@ internal class LePairingSession(context: Context) {
     }
 
     companion object {
-        private const val TAG = "OpenHC-LePair"
+        private const val TAG = "HWCar-LePair"
 
         /** 改名后最多等多久看它生效。 */
         const val NAME_WAIT_MS = 2_000L
@@ -321,7 +321,7 @@ internal class LePairingSession(context: Context) {
  * 进程中途没了，下次启动（[OpenHcApp]）、或本进程里蓝牙重新打开时，按 [LePairingRules.restorePlan] 改回去。
  */
 internal object LePairingNames {
-    private const val TAG = "OpenHC-LePair"
+    private const val TAG = "HWCar-LePair"
     private const val FILE = "openhc-le-pairing"
     private const val KEY_ORIGINAL = "original_name"
 

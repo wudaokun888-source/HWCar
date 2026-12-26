@@ -1352,7 +1352,7 @@ class WirelessController(
         /** 车机主动回连时界面不在前台：带到前台后等这么久再拨（界面一般 1 秒内出来；出不来也照拨）。 */
         const val SURFACE_WAIT_MS = 1_500L
 
-        const val TAG = "OpenHC-Wireless"
+        const val TAG = "HWCar-Wireless"
 
         /** 与有线共用同一份配对记录：同一台手机有线、无线配一次就行。 */
         const val TRUST_DIR = "trust"

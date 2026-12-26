@@ -828,7 +828,7 @@ class ConnectionController(context: Context) {
     }
 
     companion object {
-        private const val TAG = "OpenHC-Connection"
+        private const val TAG = "HWCar-Connection"
         private const val TAG_SESSION = "OpenHC-Session"
 
         /** 车机在 USB 网卡上的地址：carInfo 里这个字段定长 14 个字符，取 192.168.66.x 里正好 14 个字符的一个。 */
@@ -836,7 +836,7 @@ class ConnectionController(context: Context) {
         private val CAR_ADDRESS =
             InetAddress.getByAddress(CAR_IP.split('.').map { it.toInt().toByte() }.toByteArray()) as Inet4Address
 
-        private const val VPN_SESSION_NAME = "OpenHC"
+        private const val VPN_SESSION_NAME = "HWCar"
         private const val TRUST_DIR = "trust"
 
         /** 执行器收尾后再等这么久才停有线链路，让 TEARDOWN 等最后几个包经 USB 发出去。 */

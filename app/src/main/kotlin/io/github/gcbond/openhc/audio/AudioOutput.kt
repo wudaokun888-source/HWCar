@@ -379,7 +379,7 @@ internal class AudioOutput(
     }
 
     private companion object {
-        const val TAG = "OpenHC-Audio"
+        const val TAG = "HWCar-Audio"
 
         /** 每一路每这么多包记一行统计（媒体 AAC 约 10 秒）。 */
         const val STATS_EVERY = 500L

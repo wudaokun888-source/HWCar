@@ -155,7 +155,7 @@ class ConnectionService : Service() {
     }
 
     private companion object {
-        const val TAG = "OpenHC-Connection"
+        const val TAG = "HWCar-Connection"
         const val CHANNEL_ID = "connection"
         const val NOTIFICATION_ID = 1
     }

@@ -66,6 +66,6 @@ class ReconnectNowActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val TAG = "OpenHC-ReconnectNow"
+        const val TAG = "HWCar-ReconnectNow"
     }
 }

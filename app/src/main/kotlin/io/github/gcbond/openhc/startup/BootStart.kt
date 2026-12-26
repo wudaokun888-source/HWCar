@@ -185,5 +185,5 @@ internal object BootStart {
 
     /** 比亚迪「选择禁止后台启动项」对话框的动作（清单里的 queries 也要声明，安卓 11 起才查得到）。 */
     private const val ACTION_BYD_APP_START_MANAGEMENT = "android.intent.action.BYD_APPSTARTMANAGEMENT"
-    const val TAG = "OpenHC-Boot"
+    const val TAG = "HWCar-Boot"
 }

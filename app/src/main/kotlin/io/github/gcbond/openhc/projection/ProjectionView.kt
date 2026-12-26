@@ -252,7 +252,7 @@ class ProjectionView @JvmOverloads constructor(
     }
 
     private companion object {
-        const val TAG = "OpenHC-Projection"
+        const val TAG = "HWCar-Projection"
 
         /** 按下点在黑边里、离画面边缘不超过这个距离时仍然接受（钳到边缘），方便从边缘滑入的手势。 */
         const val EDGE_SLOP_DP = 24f

@@ -36,7 +36,7 @@ import kotlin.concurrent.withLock
  * 都在持有 [fileLock] 时整批取出写掉，所以按排队的先后写进文件；`logcat` 读到的系统日志另外直接写，会比实际晚一点。
  */
 internal object LogRecorder {
-    private const val TAG = "OpenHC-Diag"
+    private const val TAG = "HWCar-Diag"
     const val DIR = "diagnostics"
     const val CURRENT = "log.txt"
     const val PREVIOUS = "log.1.txt"

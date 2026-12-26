@@ -19,7 +19,7 @@ import java.lang.ref.WeakReference
  * - 回桌面用标准的「主屏幕」意图，从前台界面发出，不受后台启动界面的限制。
  */
 internal object CarHome {
-    private const val TAG = "OpenHC-CarHome"
+    private const val TAG = "HWCar-CarHome"
 
     /** 设备会话就绪后这么久之内的第一次暂停当成启动竞态。 */
     private const val STARTUP_WINDOW_MS = 5_000L

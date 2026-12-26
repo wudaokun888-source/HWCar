@@ -186,7 +186,7 @@ private class FileAudioCapture(private val dir: File, private val attemptId: Int
 
     companion object {
         const val DIR_NAME = "audio-capture"
-        const val TAG = "OpenHC-Audio"
+        const val TAG = "HWCar-Audio"
         private const val MIB = 1024L * 1024
         const val LIMIT_BYTES = 8 * MIB
         const val KEEP_FILES = 40

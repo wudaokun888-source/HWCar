@@ -59,7 +59,7 @@ internal object UsbAutoConnect {
         ComponentName(context.packageName, MainActivity::class.java.name.substringBeforeLast('.') + ALIAS_SIMPLE_NAME)
 
     private const val ALIAS_SIMPLE_NAME = ".UsbAttachAlias"
-    private const val TAG = "OpenHC-Connection"
+    private const val TAG = "HWCar-Connection"
 }
 
 /** 「插线时不再弹窗」相关的判定。纯逻辑。 */

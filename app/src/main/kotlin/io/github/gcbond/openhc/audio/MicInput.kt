@@ -157,7 +157,7 @@ internal class MicInput(context: Context, private val attemptId: Int) : MicStrea
     }
 
     private companion object {
-        const val TAG = "OpenHC-Mic"
+        const val TAG = "HWCar-Mic"
 
         /** 在途上限：25 块约 0.5 秒（PCM 20ms 一块）。 */
         const val MAX_IN_FLIGHT = 25

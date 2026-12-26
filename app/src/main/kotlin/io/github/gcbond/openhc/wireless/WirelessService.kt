@@ -151,7 +151,7 @@ class WirelessService : Service() {
     }
 
     private companion object {
-        const val TAG = "OpenHC-Wireless"
+        const val TAG = "HWCar-Wireless"
 
         /** 与有线共用一个通知渠道（同一类通知）。 */
         const val CHANNEL_ID = "connection"

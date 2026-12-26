@@ -25,7 +25,7 @@ import io.github.gcbond.openhc.wireless.DebugOverrides
  * （可以早于 [ready]）。公开方法任意线程可调，状态都在主线程上改；[onWindowKey] 只在主线程上调。
  */
 object MediaKeys {
-    private const val TAG = "OpenHC-Keys"
+    private const val TAG = "HWCar-Keys"
 
     /** 一次连接：[label] 用于日志，[send] 把一个按键投到协议线程上发出（不阻塞，主线程上调用）。 */
     class Target(val label: String, val send: (HiSightInput.Key) -> Unit) {

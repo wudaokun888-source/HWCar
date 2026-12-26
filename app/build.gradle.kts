@@ -63,8 +63,8 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         // versionCode = 主版本 × 10000 + 次版本 × 100 + 补丁号。
-        versionCode = 10312
-        versionName = "1.3.12"
+        versionCode = 10313
+        versionName = "1.3.13"
 
         // 安装包自检的本地实现，源码见 src/main/cpp。各 ABI 都编，避免影响平台层已有的 so。
         externalNativeBuild {
