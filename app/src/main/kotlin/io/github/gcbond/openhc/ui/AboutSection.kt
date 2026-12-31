@@ -72,6 +72,8 @@ internal fun AboutSection(onOpenReward: () -> Unit) {
         IntegrityRow()
         SupportRow(onOpenReward)
     }
+    // 更新单独一组：它是「做事」的入口，和上面「这是谁、什么版本」的说明分开。
+    UpdateRow()
 }
 
 /**

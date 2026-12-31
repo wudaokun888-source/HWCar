@@ -36,6 +36,8 @@ internal object Glyphs {
     val Plug by lazy { stroke("plug", "M9 2v4 M15 2v4 M7 6h10v5a5 5 0 0 1-10 0z M12 16v6") }
     val Alert by lazy { stroke("alert", "M12 3l10 18H2z M12 10v5 M12 18h0.01") }
     val Monitor by lazy { stroke("monitor", "M3 4h18v13H3z M8 21h8 M12 17v4") }
+    /** 投屏：屏幕 + 左下角扩散的三道弧（和图标、系统投屏符号同一套语言）。 */
+    val Cast by lazy { stroke("cast", "M3 5h18v12H3z M3 20h0.01 M3 17.5a2.5 2.5 0 0 1 2.5 2.5") }
     val Power by lazy { stroke("power", "M12 2v9 M6.3 5.8a8 8 0 1 0 11.4 0") }
     val Speaker by lazy { stroke("speaker", "M11 5L6 9H3v6h3l5 4z M15.5 8.5a5 5 0 0 1 0 7 M18.5 5.5a9 9 0 0 1 0 13") }
     val Wheel by lazy {

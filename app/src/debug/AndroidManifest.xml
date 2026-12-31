@@ -23,5 +23,13 @@
             android:exported="true"
             android:label="主动回连（调试）" />
 
+        <!--
+            仅调试构建：界面截图测试（HigScreenshotTest，Robolectric + Compose UI Test）需要一个能承载
+            Compose 内容的 Activity，被测代码里没有，这里补一个空的 ComponentActivity。
+        -->
+        <activity
+            android:name="androidx.activity.ComponentActivity"
+            android:exported="true" />
+
     </application>
 </manifest>

@@ -63,8 +63,8 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         // versionCode = 主版本 × 10000 + 次版本 × 100 + 补丁号。
-        versionCode = 10313
-        versionName = "1.3.13"
+        versionCode = 10400
+        versionName = "1.4.0"
 
         // 安装包自检的本地实现，源码见 src/main/cpp。各 ABI 都编，避免影响平台层已有的 so。
         externalNativeBuild {
@@ -136,6 +136,11 @@ android {
         buildConfig = true
     }
 
+    // 界面截图回归：用 Robolectric + Roborazzi 在 JVM 上离线渲染 Compose 界面，用来核对字号、间距与命中区。
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     packaging {
         resources {
             // BouncyCastle（core:auth 用）和 jspecify 都带了这份 OSGi 清单，打包时重名；安卓用不到 OSGi 清单。
@@ -164,6 +169,24 @@ dependencies {
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)
+
+    // 只用于界面截图测试，不进安装包。
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.32.2")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.32.2")
+    testImplementation("androidx.test.ext:junit:1.2.1")
+}
+
+// 界面截图测试：Robolectric 默认从 Maven Central 拉 android-all 运行时包，国内网络常常拉不下来。
+// 设了 ROBOLECTRIC_JARS 就从本地目录取（离线模式），只在开发机上生效，不影响正常构建。
+tasks.withType<Test>().configureEach {
+    System.getenv("ROBOLECTRIC_JARS")?.takeIf { it.isNotBlank() }?.let { dir ->
+        systemProperty("robolectric.offline", "true")
+        systemProperty("robolectric.dependency.dir", dir)
+    }
+    systemProperty("robolectric.graphicsMode", "NATIVE")
 }
 
 // 发布包必须签名：没有 OPENHC_SIGNING / local.properties 的 openhc.signing 时，

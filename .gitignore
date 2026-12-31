@@ -37,3 +37,6 @@ captures/
 
 # 连接参数不进仓库：构建时从本机目录注入（见 app/build.gradle.kts）
 /app/src/main/assets/openhc-identity.json
+
+# 图标预览图（临时）
+icon-preview/

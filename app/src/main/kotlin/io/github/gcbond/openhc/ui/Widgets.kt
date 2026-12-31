@@ -1,18 +1,27 @@
 package io.github.gcbond.openhc.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -40,6 +49,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -61,11 +71,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -75,23 +87,24 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.gcbond.openhc.R
 import kotlinx.coroutines.delay
 
-// 首页和设置页共用的控件。全部自己画（不用系统开关、单选框），深浅两套配色下样子才可控。
+// 首页、设置页、无线页共用的控件。全部自己画（不用系统开关、单选框），深浅两套配色下样子才可控。
+//
+// 尺寸与结构照 Apple HIG：命中区 ≥44×44pt、行高 ≥44pt、间距走 4pt 栅格、控件比例按 HIG 给出的实物尺寸
+// （开关 51×31、分段控件的滑块浮在底槽上、导航栏按钮无边框）。伪代码层面的要求见各控件注释里的引用。
 
 // ------------------------------------------------------------------ 页面骨架
 
-/** 页面标题（首页的应用名、设置页的「设置」）：单行，矮屏收一档。 */
+/** 页面标题（首页的应用名、设置页的「设置」）：Large Title 34pt，矮屏降到 Title 1 28pt。 */
 @Composable
 internal fun PageTitle(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -111,13 +124,13 @@ internal fun AppMark(modifier: Modifier = Modifier) {
     Row(
         modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space2),
     ) {
         Image(
             painter = painterResource(R.drawable.brand_huawei),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.height(if (compact) 22.dp else 30.dp),
+            modifier = Modifier.height(if (compact) 22.dp else 28.dp),
         )
         Image(
             painter = painterResource(
@@ -125,81 +138,82 @@ internal fun AppMark(modifier: Modifier = Modifier) {
             ),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.height(if (compact) 11.dp else 15.dp),
+            modifier = Modifier.height(if (compact) 11.dp else 14.dp),
         )
     }
 }
 
-/** 顶栏的「设置」「返回」：白色小胶囊，字和图是主色，像 iOS 导航栏上的按钮。 */
+/**
+ * 导航栏上的文字按钮（「设置」「返回」）：HIG 的工具栏按钮没有底、没有边框，只有主色文字，
+ * 命中区靠 44pt 的容器给足（buttons.md › Best practices：hit region at least 44x44 pt）。
+ */
 @Composable
 internal fun TopBarButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, glyph: ImageVector? = null) {
-    val compact = LocalCompact.current
     Row(
         modifier
-            .heightIn(min = if (compact) 40.dp else 44.dp)
-            .shadow(if (Palette.dark) 0.dp else 8.dp, RoundedCornerShape(percent = 50), clip = false)
-            .clip(RoundedCornerShape(percent = 50))
-            .background(Palette.Card)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = if (glyph != null) 14.dp else 18.dp, end = 18.dp),
+            .heightIn(min = Dimens.NavBarHeight)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = true, color = Palette.Accent),
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = if (glyph != null) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space1),
     ) {
-        if (glyph != null) Icon(glyph, contentDescription = null, tint = Palette.Accent, modifier = Modifier.size(20.dp))
-        Text(text, style = UiType.topButton, color = Palette.Accent, maxLines = 1)
+        if (glyph != null) Icon(glyph, contentDescription = null, tint = Palette.Accent, modifier = Modifier.size(18.dp))
+        Text(text, style = UiType.navAction, color = Palette.Accent, maxLines = 1)
     }
 }
 
-/** 只有图标的顶栏按钮（圆形）：屏幕窄、放不下「图标 + 字」时用。 */
+/** 只有图标的导航栏按钮：44×44 命中区，图标 22pt，主色，无底色（toolbars.md › Best practices）。 */
 @Composable
 internal fun TopBarIconButton(glyph: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val compact = LocalCompact.current
-    val size = if (compact) 42.dp else 46.dp
     Box(
         modifier
-            .size(size)
-            .shadow(if (Palette.dark) 0.dp else 8.dp, CircleShape, clip = false)
+            .size(Dimens.NavBarHeight)
             .clip(CircleShape)
-            .background(Palette.Card)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = true, color = Palette.Accent),
+                role = Role.Button,
+                onClick = onClick,
+            )
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(glyph, contentDescription = null, tint = Palette.Accent, modifier = Modifier.size(if (compact) 20.dp else 22.dp))
+        Icon(glyph, contentDescription = null, tint = Palette.Accent, modifier = Modifier.size(22.dp))
     }
 }
 
 /**
- * 顶栏：左边 [start]，右边 [end]，正中是深浅色切换。宽度不够把切换摆正中时（竖屏、小屏），切换挪到右边那组的前面。
+ * 导航栏：左边 [start]，右边 [end]。高度按 HIG 44pt，两端都贴页边，中间留空——
+ * 页面身份由下面的 Large Title（首页）或内联标题（设置页）承担，导航栏里不再重复放品牌标记
+ * （layout.md › Visual hierarchy：标题定身份，栏内只放导航动作）。
+ * 两端的控件各自带 44pt 命中区，组内间距 8–16pt。
  */
 @Composable
 internal fun TopBar(start: @Composable RowScope.() -> Unit, end: @Composable RowScope.() -> Unit, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        if (maxWidth >= TOP_BAR_CENTERED_MIN) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically, content = start)
-                ThemeToggle()
-                Row(
-                    Modifier.align(Alignment.CenterEnd),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    content = end,
-                )
-            }
-        } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, content = start)
-                ThemeToggle(Modifier.padding(horizontal = 8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = end)
-            }
-        }
+    Row(
+        modifier.fillMaxWidth().heightIn(min = Dimens.NavBarHeight),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, content = start)
+        Spacer(Modifier.weight(1f))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Space3),
+            content = end,
+        )
     }
 }
 
-/** 顶栏宽到这个值才把深浅色切换摆在正中（两边各留得下标题和按钮）。 */
-private val TOP_BAR_CENTERED_MIN = 720.dp
-
-/** 圆角卡片：首页的连接卡、设置页各行的容器。浅色时靠一层很淡的投影从灰底上浮起来，深色时不投影。 */
+/**
+ * 分组卡片：inset grouped 的容器。12pt 圆角、不加投影——HIG 的分组靠底色分层，不靠阴影
+ * （materials.md › Standard materials：内容层用底色，浮层才用材质和阴影）。
+ */
 @Composable
 internal fun CardBox(
     modifier: Modifier = Modifier,
@@ -210,7 +224,6 @@ internal fun CardBox(
     val shape = RoundedCornerShape(Dimens.CardRadius)
     Column(
         modifier
-            .shadow(if (Palette.dark) 0.dp else 14.dp, shape, clip = false)
             .clip(shape)
             .background(color)
             .then(if (border.alpha > 0f) Modifier.border(1.dp, border, shape) else Modifier)
@@ -219,54 +232,59 @@ internal fun CardBox(
     )
 }
 
-
-/** 卡片左上角的图标：渐变圆角方块里一个白色图标（和桌面图标一套色）。 */
+/** 卡片左上角的图标：渐变圆角方块里一个白色图标（和桌面图标一套色，属品牌表达，见 branding.md）。 */
 @Composable
 internal fun IconTile(glyph: ImageVector, modifier: Modifier = Modifier, large: Boolean = false) {
     val compact = LocalCompact.current
     val tile = when {
         large && !compact -> 76.dp
-        large || !compact -> 58.dp
+        large || !compact -> 56.dp
         else -> 44.dp
     }
     Box(
         modifier
             .size(tile)
-            .shadow(if (Palette.dark) 0.dp else 10.dp, RoundedCornerShape(tile * 0.28f), clip = false)
-            .clip(RoundedCornerShape(tile * 0.28f))
+            .clip(RoundedCornerShape(tile * 0.23f))
             .background(Brush.linearGradient(Palette.BrandGradient)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(glyph, contentDescription = null, tint = Color.White, modifier = Modifier.size(tile * 0.52f))
+        Icon(glyph, contentDescription = null, tint = Color.White, modifier = Modifier.size(tile * 0.5f))
     }
 }
 
-/** 要车主处理的事：淡琥珀底的一条，左边提醒图标，右边可以带一个按钮。 */
+/**
+ * 要车主处理的事：琥珀色的一条内联提示。HIG 没有「横幅」这个控件，但内联提示必须满足两点：
+ * 不打断当前任务（modality.md：只有真正需要打断时才用 alert），文字与背景对比度够（accessibility.md › Vision）。
+ */
 @Composable
 internal fun WarnBanner(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
     val compact = LocalCompact.current
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Dimens.CardRadius))
             .background(Palette.WarnBackground)
-            .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 12.dp),
+            .padding(horizontal = Dimens.Space4, vertical = if (compact) 10.dp else Dimens.Space3),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space3),
     ) {
         Icon(Glyphs.Alert, contentDescription = null, tint = Palette.Warn, modifier = Modifier.size(20.dp))
-        Text(text, style = UiType.hint.copy(fontSize = if (compact) 13.sp else 14.sp), color = Palette.Text, modifier = Modifier.weight(1f))
+        Text(text, style = UiType.subheadline, color = Palette.Text, modifier = Modifier.weight(1f))
         if (action != null && onAction != null) {
             Box(
                 Modifier
-                    .heightIn(min = 36.dp)
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(Palette.Warn)
-                    .clickable(role = Role.Button, onClick = onAction)
-                    .padding(horizontal = 14.dp),
+                    .heightIn(min = Dimens.RowMinHeight)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(bounded = true, color = Palette.Warn),
+                        role = Role.Button,
+                        onClick = onAction,
+                    )
+                    .padding(horizontal = Dimens.Space2),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(action, style = UiType.action(compact), color = Color.White, maxLines = 1)
+                Text(action, style = UiType.headline, color = Palette.Warn, maxLines = 1)
             }
         }
     }
@@ -274,7 +292,58 @@ internal fun WarnBanner(text: String, modifier: Modifier = Modifier, action: Str
 
 // ------------------------------------------------------------------ 按钮
 
-/** 大按钮：连接相关的主要操作（开始、回到投屏画面）蓝底白字，次要的（停止）白底黑字。 */
+/**
+ * 按钮底：统一的按压反馈——按下时轻微缩小、底色压深，这是 HIG 要求的必需反馈
+ * （buttons.md › Best practices：Always include a press state for a custom button）。
+ * 「减弱动态效果」打开时不缩放。
+ */
+@Composable
+private fun PressableSurface(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    container: Color,
+    shape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
+    pressedContainer: Color = container,
+    fadeWhenDisabled: Boolean = true,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val motion = LocalMotionEnabled.current
+    val bg by animateColorAsState(
+        if (pressed) pressedContainer else container,
+        if (motion) tween(Motion.FAST_MS) else snap(),
+        label = "按钮底色",
+    )
+    val scale by animateFloatAsState(
+        if (pressed && motion) 0.98f else 1f,
+        if (motion) tween(Motion.FAST_MS) else snap(),
+        label = "按钮缩放",
+    )
+    Box(
+        modifier
+            .alpha(if (enabled || !fadeWhenDisabled) 1f else DISABLED_ALPHA)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .background(bg)
+            .clickable(
+                interactionSource = interaction,
+                indication = ripple(bounded = true, color = Palette.OnAccent),
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
+}
+
+/**
+ * 主按钮：连接相关的主要操作（开始连接、回到投屏画面）用 filled 样式——蓝底白字，17pt Semibold，高 50pt，
+ * 圆角 12pt；次要操作（停止、重试）用 tinted 样式——灰底主色字。一个页面只留一两个 filled 按钮
+ * （buttons.md › Style：keep the number of prominent buttons to one or two per view）。
+ */
 @Composable
 internal fun PillButton(
     text: String,
@@ -284,32 +353,43 @@ internal fun PillButton(
     enabled: Boolean = true,
     wide: Boolean = false,
 ) {
-    val compact = LocalCompact.current
-    val shape = RoundedCornerShape(if (compact) 13.dp else 14.dp)
-    Box(
-        modifier
-            .widthIn(min = if (wide) (if (compact) 240.dp else 320.dp) else if (compact) 140.dp else 180.dp)
-            .heightIn(min = if (compact) 46.dp else 52.dp)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .then(if (primary) Modifier.shadow(if (Palette.dark) 0.dp else 12.dp, shape, clip = false) else Modifier)
-            .clip(shape)
-            .background(if (primary) Palette.On else Palette.Button)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center,
+    val shape = RoundedCornerShape(12.dp)
+    val container = if (primary && enabled) Palette.On else Palette.Button
+    val pressedContainer = if (primary && enabled) Palette.On.copy(alpha = 0.82f) else Palette.Button.copy(alpha = 0.6f)
+    val foreground = when {
+        !enabled -> Palette.Muted
+        primary -> Palette.OnAccent
+        else -> Palette.Accent
+    }
+    PressableSurface(
+        onClick = onClick,
+        enabled = enabled,
+        container = container,
+        pressedContainer = pressedContainer,
+        fadeWhenDisabled = false,
+        shape = shape,
+        modifier = modifier
+            .widthIn(min = if (wide) 280.dp else 200.dp)
+            .heightIn(min = Dimens.ButtonHeight),
     ) {
         Text(
             text,
-            style = UiType.pill.copy(fontSize = if (compact) 16.sp else 17.sp),
-            color = if (primary) Palette.OnAccent else Palette.ButtonText,
+            style = UiType.pill,
+            color = foreground,
             textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = Dimens.Space5),
         )
     }
 }
 
 internal enum class ActionKind { NORMAL, PRIMARY, DANGER }
 
-/** 设置页行内、弹框里的小按钮（保存、清除、试听、知道了等）。 */
+/**
+ * 行内、弹框里的小按钮（保存、清除、试听、知道了）：高度 44pt 命中区，圆角 10pt。
+ * NORMAL 是 tinted（灰底主色字），PRIMARY 是 filled，DANGER 用红色文字（HIG 的破坏性操作只把文字标红，不铺红底）。
+ */
 @Composable
 internal fun ActionButton(
     text: String,
@@ -318,22 +398,38 @@ internal fun ActionButton(
     kind: ActionKind = ActionKind.NORMAL,
     enabled: Boolean = true,
 ) {
-    val (background, foreground) = when (kind) {
-        ActionKind.NORMAL -> Palette.Button to Palette.ButtonText
-        ActionKind.PRIMARY -> Palette.On to Palette.OnAccent
-        ActionKind.DANGER -> Palette.Warn to Palette.Background
+    val container: Color
+    val foreground: Color
+    when (kind) {
+        ActionKind.NORMAL -> {
+            container = Palette.Button
+            foreground = Palette.Accent
+        }
+        ActionKind.PRIMARY -> {
+            container = Palette.On
+            foreground = Palette.OnAccent
+        }
+        ActionKind.DANGER -> {
+            container = if (Palette.dark) Color(0x29FF6165) else Color(0x14D70015)
+            foreground = Palette.Danger
+        }
     }
-    Box(
-        modifier
-            .heightIn(min = 42.dp)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .clip(RoundedCornerShape(12.dp))
-            .background(background)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center,
+    PressableSurface(
+        onClick = onClick,
+        enabled = enabled,
+        container = if (enabled) container else Palette.Button,
+        pressedContainer = (if (enabled) container else Palette.Button).copy(alpha = 0.7f),
+        fadeWhenDisabled = false,
+        shape = RoundedCornerShape(10.dp),
+        modifier = modifier.heightIn(min = Dimens.RowMinHeight),
     ) {
-        Text(text, style = UiType.action(LocalCompact.current), color = foreground)
+        Text(
+            text,
+            style = UiType.action,
+            color = foreground,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = Dimens.Space4),
+        )
     }
 }
 
@@ -342,7 +438,9 @@ private const val DISABLED_ALPHA = 0.4f
 // ------------------------------------------------------------------ 弹框
 
 /**
- * 弹框：标题、可滚动的正文、右下角一排按钮。车机屏幕大、误触多，默认点框外不关，按返回或点按钮才关。
+ * 弹框：HIG 的 alert 结构——小卡片、标题 17pt Semibold、正文 13pt、底部一排按钮、点框外不关
+ * （modality.md › Alerts：只有需要人确认或必须知道的事才弹，别用它承载普通说明）。
+ * 车机屏往往又宽又矮（1280×480dp），弹框不超出屏幕，正文字多了在框里滚。
  */
 @Composable
 internal fun DialogCard(
@@ -353,49 +451,62 @@ internal fun DialogCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(dismissOnClickOutside = dismissOnClickOutside)) {
-        // 车机屏往往又宽又矮（1280×480dp），弹框不能超出屏幕，正文字多了就在框里滚。
         BoxWithConstraints {
             Column(
                 Modifier
-                    .widthIn(max = 640.dp)
+                    .widthIn(max = 460.dp)
                     .fillMaxWidth()
                     .heightIn(max = maxHeight)
-                    .clip(RoundedCornerShape(Dimens.CardRadius))
+                    .clip(RoundedCornerShape(Dimens.DialogRadius))
                     .background(Palette.Raised)
-                    .border(1.dp, Palette.CardBorder, RoundedCornerShape(Dimens.CardRadius))
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(Dimens.Space5),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Space3),
             ) {
-                Text(title, style = UiType.status, color = Palette.Text)
+                Text(title, style = UiType.headline, color = Palette.Text)
                 Column(
                     Modifier
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.Space2),
                     content = content,
                 )
-                Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(12.dp), content = buttons)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = Dimens.Space1)
+                        .drawBehind {
+                            drawRect(Palette.Divider, size = Size(size.width, 1f))
+                        }
+                        .padding(top = Dimens.Space3),
+                ) {
+                    Row(
+                        Modifier.align(Alignment.CenterEnd),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.Space2),
+                        content = buttons,
+                    )
+                }
             }
         }
     }
 }
 
-/** 弹框正文的一段。 */
+/** 弹框正文的一段：Callout 16pt，行高 1.4（HIG 的正文行高，长短句都好读）。 */
 @Composable
 internal fun DialogText(text: String, color: Color = Palette.Text) {
     Text(
         text,
-        style = UiType.rowTitle(LocalCompact.current).copy(lineHeight = 1.6.em, fontWeight = FontWeight.Normal),
+        style = UiType.callout.copy(lineHeight = 22.sp),
         color = color,
     )
 }
 
 // ------------------------------------------------------------------ 连接码
 
-/** 连接码：每位一个圆角方框，字高约为方框的八成。 */
+/** 连接码：每位一个圆角方框，数字用系统字，居中对齐（数字不斜体、不加字距）。 */
 @Composable
 internal fun PinBoxes(pin: String, box: Dp, gap: Dp, modifier: Modifier = Modifier, description: String? = null) {
     val fontSize = with(LocalDensity.current) { (box * PIN_FONT_RATIO).toSp() }
-    val style = TextStyle(fontSize = fontSize, letterSpacing = 0.sp)
+    val style = TextStyle(fontSize = fontSize, letterSpacing = 0.sp, fontWeight = FontWeight.Medium)
     Row(
         modifier.semantics(mergeDescendants = true) { if (description != null) contentDescription = description },
         horizontalArrangement = Arrangement.Center,
@@ -405,7 +516,7 @@ internal fun PinBoxes(pin: String, box: Dp, gap: Dp, modifier: Modifier = Modifi
                 Modifier
                     .padding(horizontal = gap)
                     .size(box)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .background(Palette.PinBox),
                 contentAlignment = Alignment.Center,
             ) {
@@ -415,7 +526,7 @@ internal fun PinBoxes(pin: String, box: Dp, gap: Dp, modifier: Modifier = Modifi
     }
 }
 
-private const val PIN_FONT_RATIO = 0.8f
+private const val PIN_FONT_RATIO = 0.62f
 
 // ------------------------------------------------------------------ 设置页：分组与行
 
@@ -423,13 +534,19 @@ private const val PIN_FONT_RATIO = 0.8f
 internal val LocalGroupTitles = compositionLocalOf { true }
 
 /**
- * 设置页的一个分组：组名（有目录时不写），组里各行放在同一个圆角框里，行与行之间一条左侧缩进的细线。
+ * 设置页的一个分组：组名（有目录时不写）、组里各行放在同一个圆角框里，行与行之间一条左侧缩进的细线，
+ * 组下面可以跟一句页脚说明（HIG grouped list：header 13pt 次要色、footer 13pt 次要色，分组之间留 24pt）。
  *
- * 行要用下面的 [SwitchRow]、[ChoiceRow]、[CardChoiceRow]、[ValueRow]、[GroupRow]：每一行是一个根节点，自己在顶上画分隔线，
- * 分组把第一行顶上那条裁掉。不带分隔线的内容（比如直接放一个 Text）也能放，只是和上一行之间没有线。
+ * 行要用下面的 [SwitchRow]、[ChoiceRow]、[CardChoiceRow]、[ValueRow]、[GroupRow]：每一行是一个根节点，
+ * 自己在顶上画分隔线，分组把第一行顶上那条裁掉。
  */
 @Composable
-internal fun SettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsGroup(
+    title: String,
+    modifier: Modifier = Modifier,
+    footer: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val compact = LocalCompact.current
     Column(modifier.fillMaxWidth()) {
         if (LocalGroupTitles.current) {
@@ -437,22 +554,54 @@ internal fun SettingsGroup(title: String, modifier: Modifier = Modifier, content
                 title,
                 style = UiType.groupTitle(compact),
                 color = Palette.Muted,
-                modifier = Modifier.padding(start = 4.dp, bottom = if (compact) 6.dp else 8.dp),
+                modifier = Modifier.padding(start = Dimens.RowSide, bottom = Dimens.Space2),
             )
         }
         Column(
             Modifier
                 .fillMaxWidth()
-                .shadow(if (Palette.dark) 0.dp else 12.dp, RoundedCornerShape(Dimens.CardRadius), clip = false)
                 .clip(RoundedCornerShape(Dimens.CardRadius))
                 .background(Palette.Card)
                 .hideFirstDivider(),
             content = content,
         )
+        if (footer != null) {
+            Text(
+                footer,
+                style = UiType.footnote,
+                color = Palette.Muted,
+                modifier = Modifier.padding(start = Dimens.RowSide, top = Dimens.Space2, end = Dimens.RowSide),
+            )
+        }
     }
 }
 
-/** 组里的一行开关：[名称 ? / 一句话 / 提示]  [滑动开关]，整行可点。[description] 收在「?」里。 */
+/**
+ * 分组上面单独一行组名（没有分组框时用，例如首页把两种连法挂在一张卡里）：13pt、次要色，
+ * 左边缩进与行内文字对齐（lists-and-tables.md › Section headers）。
+ */
+@Composable
+internal fun SectionHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = UiType.groupTitle(LocalCompact.current),
+        color = Palette.Muted,
+        modifier = modifier.fillMaxWidth().padding(start = Dimens.RowSide, bottom = Dimens.Space2),
+    )
+}
+
+/** 分组下面单独一句页脚说明（没有分组框时用）。 */
+@Composable
+internal fun SectionFooter(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = UiType.footnote,
+        color = Palette.Muted,
+        modifier = modifier.fillMaxWidth().padding(horizontal = Dimens.RowSide),
+    )
+}
+
+/** 组里的一行开关：[名称 ? / 一句话 / 提示]  [滑动开关]，整行可点，点行和点开关都切换。 */
 @Composable
 internal fun SwitchRow(
     title: String,
@@ -466,18 +615,34 @@ internal fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val compact = LocalCompact.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressedBg = rowPressColor()
+    val bg by animateColorAsState(
+        if (pressed && enabled) pressedBg else Color.Transparent,
+        if (LocalMotionEnabled.current) tween(Motion.FAST_MS) else snap(),
+        label = "行按压",
+    )
     Row(
         Modifier
             .fillMaxWidth()
+            .background(bg)
             .groupDivider()
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                interactionSource = interaction,
+                indication = null,
+                onValueChange = onCheckedChange,
+            )
             .rowPadding(compact)
             .alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RowTexts(title, summary, description, note, noteWarn, onNoteClick, Modifier.weight(1f))
-        Spacer(Modifier.width(16.dp))
-        PillSwitch(checked)
+        Spacer(Modifier.width(Dimens.Space4))
+        PillSwitch(checked, enabled)
     }
 }
 
@@ -506,13 +671,13 @@ internal fun ChoiceRow(
         if (options.size <= INLINE_OPTIONS_MAX && width >= INLINE_CHOICE_MIN) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RowTexts(title, summary, description, note, true, null, Modifier.weight(1f))
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(Dimens.Space4))
                 Segmented(options, selected, onSelect, Modifier.widthIn(max = width * 0.55f), fill = false)
             }
         } else {
             Column {
                 RowTexts(title, summary, description, note, true, null, Modifier)
-                Spacer(Modifier.height(if (compact) 8.dp else 10.dp))
+                Spacer(Modifier.height(Dimens.Space3))
                 Segmented(options, selected, onSelect, Modifier.fillMaxWidth(), fill = true)
             }
         }
@@ -531,7 +696,6 @@ internal class CardOption(val title: String, val text: String, val tag: String? 
  *
  * 选中的选项有自己的设置时（[detail] 对它返回内容），卡片下面接一块和选中卡片同色的面板，顶上一个小尖角指着选中的卡片，
  * 表明这些设置属于它；换选项时面板淡入淡出、高度跟着平滑变化，展开完把整块面板滚进可见范围（刚打开页面时不滚）。
- * 面板里放 [DetailNote] 和普通的行（[SwitchRow] 等），行间分隔线照常画，第一条裁掉。
  */
 @Composable
 internal fun CardChoiceRow(
@@ -552,9 +716,9 @@ internal fun CardChoiceRow(
             .rowPadding(compact),
     ) {
         val across = maxWidth >= CARD_CHOICE_ACROSS_MIN
-        val gap = 12.dp
+        val gap = Dimens.Space3
         val cardWidth = (maxWidth - gap * (options.size - 1)) / options.size
-        Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space3)) {
             RowTexts(title, summary, description, note, true, null, Modifier)
             Column {
                 val cards: @Composable (Modifier) -> Unit = { cardModifier ->
@@ -568,15 +732,18 @@ internal fun CardChoiceRow(
                         cards(Modifier.weight(1f).fillMaxHeight())
                     }
                 } else {
-                    Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
                         cards(Modifier.fillMaxWidth())
                     }
                 }
                 // 尖角：并排时指着选中卡片的中间，竖排时靠左。
-                val caretTarget = if (across) cardWidth * (selected + 0.5f) + gap * selected else CARET_HALF_WIDTH + 24.dp
-                val caretX by animateDpAsState(caretTarget, label = "选项面板尖角")
+                val caretTarget = if (across) cardWidth * (selected + 0.5f) + gap * selected else CARET_HALF_WIDTH + Dimens.Space5
+                val caretX by animateDpAsState(
+                    caretTarget,
+                    if (LocalMotionEnabled.current) tween(Motion.STANDARD_MS) else snap(),
+                    label = "选项面板尖角",
+                )
                 // 车主换了选项、新选项有面板时，等面板展开完把它整块滚进来；页面刚打开时的选中项不算。
-                // 面板底下再多露一截（下一行的开头），一看就知道面板到底了。
                 val panel = remember { BringIntoViewRequester() }
                 var panelSize by remember { mutableStateOf(IntSize.Zero) }
                 val margin = with(LocalDensity.current) { DETAIL_SCROLL_MARGIN.toPx() }
@@ -588,14 +755,19 @@ internal fun CardChoiceRow(
                     delay(DETAIL_SETTLE_MS)
                     panel.bringIntoView(Rect(0f, 0f, panelSize.width.toFloat(), panelSize.height + margin))
                 }
+                val motion = LocalMotionEnabled.current
                 AnimatedContent(
                     targetState = selected,
                     modifier = Modifier
                         .bringIntoViewRequester(panel)
                         .onSizeChanged { panelSize = it },
                     transitionSpec = {
-                        fadeIn(tween(DETAIL_FADE_IN_MS, delayMillis = DETAIL_FADE_OUT_MS)) togetherWith
-                            fadeOut(tween(DETAIL_FADE_OUT_MS)) using SizeTransform(clip = true)
+                        if (!motion) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0)) using SizeTransform(clip = true)
+                        } else {
+                            fadeIn(tween(DETAIL_FADE_IN_MS, delayMillis = DETAIL_FADE_OUT_MS)) togetherWith
+                                fadeOut(tween(DETAIL_FADE_OUT_MS)) using SizeTransform(clip = true)
+                        }
                     },
                     label = "选项面板",
                 ) { index ->
@@ -622,7 +794,7 @@ private val DETAIL_SCROLL_MARGIN = 64.dp
 /** 选中选项的设置面板：顶上的尖角加一块圆角面板，颜色和选中的卡片一样。 */
 @Composable
 private fun OptionDetail(caretX: Dp, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = Dimens.Space1)) {
         Spacer(
             Modifier
                 .fillMaxWidth()
@@ -642,7 +814,7 @@ private fun OptionDetail(caretX: Dp, content: @Composable ColumnScope.() -> Unit
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(Dimens.CardRadius))
                 .background(Palette.Tint)
                 .hideFirstDivider(),
             content = content,
@@ -666,7 +838,7 @@ internal fun DetailNote(text: String, warn: Boolean = false) {
                 Glyphs.Alert,
                 contentDescription = null,
                 tint = Palette.Warn,
-                modifier = Modifier.padding(top = 1.dp, end = 8.dp).size(if (compact) 18.dp else 20.dp),
+                modifier = Modifier.padding(top = 2.dp, end = Dimens.Space2).size(18.dp),
             )
         }
         Text(
@@ -677,64 +849,98 @@ internal fun DetailNote(text: String, warn: Boolean = false) {
     }
 }
 
+/** 选项卡片：选中的用主色描边 + 淡蓝底，未选中的用分隔线色描边（HIG 的 radio 卡片观感）。 */
 @Composable
 private fun OptionCard(option: CardOption, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val compact = LocalCompact.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(10.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressedBg = rowPressColor()
+    val bg by animateColorAsState(
+        when {
+            pressed -> pressedBg
+            selected -> Palette.Tint
+            else -> Color.Transparent
+        },
+        if (LocalMotionEnabled.current) tween(Motion.FAST_MS) else snap(),
+        label = "选项卡片底色",
+    )
     Column(
         modifier
+            .fillMaxHeight()
             .clip(shape)
-            .background(if (selected) Palette.Tint else Color.Transparent)
-            .border(2.dp, if (selected) Palette.On else Palette.SwitchOff, shape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = if (compact) 10.dp else 14.dp),
+            .background(bg)
+            .border(if (selected) 2.dp else 1.dp, if (selected) Palette.On else Palette.Divider, shape)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = Dimens.Space3, vertical = if (compact) 10.dp else Dimens.Space3),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.Space2)) {
             Text(
                 option.title,
-                style = UiType.rowTitle(compact).copy(fontWeight = FontWeight.Medium),
+                style = UiType.rowTitle(compact),
                 color = Palette.Text,
                 modifier = Modifier.weight(1f, fill = false),
             )
             option.tag?.let { Tag(it) }
         }
-        Text(option.text, style = UiType.rowSummary(compact), color = Palette.Muted, modifier = Modifier.padding(top = 4.dp))
+        Text(option.text, style = UiType.rowSummary(compact), color = Palette.Muted, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
-/** 灰底小标签（「试验」）。 */
+/** 灰底小标签（「试验」）：Caption 1，圆角 6，不抢标题的视觉重量。 */
 @Composable
 internal fun Tag(text: String) {
     Text(
         text,
-        style = UiType.footer(false),
+        style = UiType.caption1,
         color = Palette.Text2,
         maxLines = 1,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(Palette.Button)
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .padding(horizontal = 6.dp, vertical = 1.dp),
     )
 }
 
-/** 组里的一行数值：[名称 / 一句话]  [当前值 ›]，整行可点（点了去改）。 */
+/** 组里的一行数值：[名称 / 一句话]  [当前值 ›]，整行可点（点了去改）。数值用次要色，右侧箭头 13pt。 */
 @Composable
 internal fun ValueRow(
     title: String,
     value: String,
     description: String? = null,
-    valueColor: Color = Palette.Text,
+    valueColor: Color = Palette.Muted,
     monospace: Boolean = false,
     note: String? = null,
     summary: String? = null,
     onClick: () -> Unit,
 ) {
     val compact = LocalCompact.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressedBg = rowPressColor()
+    val bg by animateColorAsState(
+        if (pressed) pressedBg else Color.Transparent,
+        if (LocalMotionEnabled.current) tween(Motion.FAST_MS) else snap(),
+        label = "行按压",
+    )
     Row(
         Modifier
             .fillMaxWidth()
+            .background(bg)
             .groupDivider()
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .rowPadding(compact),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -744,9 +950,14 @@ internal fun ValueRow(
             style = if (monospace) UiType.value(compact) else UiType.option(compact),
             color = valueColor,
             maxLines = 1,
-            modifier = Modifier.padding(start = 16.dp),
+            modifier = Modifier.padding(start = Dimens.Space4),
         )
-        Icon(Glyphs.Chevron, contentDescription = null, tint = Palette.Muted, modifier = Modifier.padding(start = 6.dp).size(20.dp))
+        Icon(
+            Glyphs.Chevron,
+            contentDescription = null,
+            tint = Palette.Muted,
+            modifier = Modifier.padding(start = Dimens.Space1).size(13.dp),
+        )
     }
 }
 
@@ -784,7 +995,7 @@ internal fun RowNote(text: String, warn: Boolean = true, onClick: (() -> Unit)? 
         style = if (warn) UiType.rowNote(compact) else UiType.rowDesc(compact),
         color = if (warn) Palette.Warn else Palette.Muted,
         modifier = Modifier
-            .padding(top = 4.dp)
+            .padding(top = 2.dp)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
     )
 }
@@ -831,29 +1042,33 @@ internal fun RowHeader(title: String, help: String?, modifier: Modifier = Modifi
             RowDescription(
                 help,
                 Modifier
-                    .padding(top = 8.dp)
+                    .padding(top = Dimens.Space2)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Palette.SegmentBackground)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Palette.Button)
+                    .padding(horizontal = Dimens.Space3, vertical = Dimens.Space2),
                 color = Palette.Text2,
             )
         }
     }
 }
 
-/** 「?」按钮：圆圈里一个问号，展开时填蓝。可点区域比圆圈大一圈，车上好点。 */
+/** 「?」帮助按钮：22pt 圆圈，副标题字号；命中区 44×44（HIG 最小可点尺寸）。 */
 @Composable
 private fun HelpButton(shown: Boolean, onClick: () -> Unit) {
-    val compact = LocalCompact.current
     val label = stringResource(R.string.row_help)
     val state = stringResource(if (shown) R.string.row_help_shown else R.string.row_help_hidden)
     Box(
         Modifier
-            .padding(start = 4.dp)
-            .size(if (compact) 32.dp else 36.dp)
+            .padding(start = Dimens.Space1)
+            .size(Dimens.RowMinHeight)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = true, color = Palette.Accent),
+                role = Role.Button,
+                onClick = onClick,
+            )
             .semantics {
                 contentDescription = label
                 stateDescription = state
@@ -862,15 +1077,15 @@ private fun HelpButton(shown: Boolean, onClick: () -> Unit) {
     ) {
         Box(
             Modifier
-                .size(if (compact) 20.dp else 22.dp)
+                .size(22.dp)
                 .clip(CircleShape)
-                .background(if (shown) Palette.On else Palette.Tint)
-                .border(1.dp, if (shown) Palette.On else Palette.Accent, CircleShape),
+                .background(if (shown) Palette.On else Color.Transparent)
+                .border(1.5.dp, if (shown) Palette.On else Palette.Accent, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 "?",
-                style = UiType.rowDesc(compact).copy(fontWeight = FontWeight.Bold, lineHeight = UiType.rowDesc(compact).fontSize),
+                style = UiType.footnote.copy(fontWeight = FontWeight.SemiBold, lineHeight = 13.sp),
                 color = if (shown) Palette.OnAccent else Palette.Accent,
                 maxLines = 1,
             )
@@ -878,26 +1093,39 @@ private fun HelpButton(shown: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 滑动开关：和 iOS 一样，开是绿轨道白圆点，关是灰轨道。 */
+/**
+ * 滑动开关：51×31pt 的轨道、27pt 白圆点（HIG 开关的实物比例），开是 systemGreen，关是 systemFill。
+ * 圆点在轨道里对称留 2pt 边距，切换时圆点位置动画 0.18s；「减弱动态效果」时直接跳到位。
+ */
 @Composable
-private fun PillSwitch(checked: Boolean) {
-    val compact = LocalCompact.current
-    val knob = if (compact) 22.dp else 24.dp
-    val trackWidth = if (compact) 44.dp else 50.dp
+private fun PillSwitch(checked: Boolean, enabled: Boolean) {
     val inset = 2.dp
-    val x by animateDpAsState(if (checked) trackWidth - knob - inset else inset, label = "开关圆点")
+    val track = Dimens.SwitchHeight
+    val width = Dimens.SwitchWidth
+    val knob = Dimens.SwitchKnob
+    val x by animateDpAsState(
+        if (checked) width - knob - inset else inset,
+        if (LocalMotionEnabled.current) tween(Motion.FAST_MS) else snap(),
+        label = "开关圆点",
+    )
+    val trackColor by animateColorAsState(
+        if (checked) Palette.Positive else Palette.SwitchOff,
+        if (LocalMotionEnabled.current) tween(Motion.FAST_MS) else snap(),
+        label = "开关轨道",
+    )
     Box(
         Modifier
-            .size(trackWidth, knob + inset * 2)
+            .size(width, track)
+            .alpha(if (enabled) 1f else 0.6f)
             .clip(RoundedCornerShape(percent = 50))
-            .background(if (checked) Palette.Positive else Palette.SwitchOff),
+            .background(trackColor),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
             Modifier
                 .offset { IntOffset(x.roundToPx(), 0) }
                 .size(knob)
-                .shadow(2.dp, CircleShape)
+                .shadow(1.dp, CircleShape)
                 .clip(CircleShape)
                 .background(Color.White),
         )
@@ -905,16 +1133,17 @@ private fun PillSwitch(checked: Boolean) {
 }
 
 /**
- * 分段选择：iOS 那种灰色底槽，选中的一段是浮起来的白色滑块，字变黑；其余是灰字。
+ * 分段选择：HIG segmented control——灰底槽、选中段是浮起来的白色滑块、字用主色深浅两档；
+ * 高度 32pt（HIG 的分段控件在 iOS 上就是 32pt 高），圆角 9pt，标签 Subheadline 15pt。
  * [fill] 为真时各段等宽铺满，否则按字宽。
  */
 @Composable
 private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier, fill: Boolean) {
     val compact = LocalCompact.current
-    val thumb = RoundedCornerShape(if (compact) 7.dp else 8.dp)
+    val thumb = RoundedCornerShape(7.dp)
     Row(
         modifier
-            .clip(RoundedCornerShape(if (compact) 9.dp else 10.dp))
+            .clip(RoundedCornerShape(9.dp))
             .background(Palette.SegmentBackground)
             .padding(2.dp)
             .selectableGroup(),
@@ -923,18 +1152,23 @@ private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> U
         options.forEachIndexed { index, label ->
             val on = index == selected
             Box(
-                (if (fill) Modifier.weight(1f) else Modifier.widthIn(min = if (compact) 56.dp else 68.dp))
-                    .heightIn(min = if (compact) 34.dp else 38.dp)
-                    .then(if (on) Modifier.shadow(if (Palette.dark) 0.dp else 4.dp, thumb, clip = false) else Modifier)
+                (if (fill) Modifier.weight(1f) else Modifier.widthIn(min = if (compact) 56.dp else 64.dp))
+                    .heightIn(min = 28.dp)
+                    .then(if (on) Modifier.shadow(if (Palette.dark) 0.dp else 2.dp, thumb, clip = false) else Modifier)
                     .clip(thumb)
                     .background(if (on) Palette.SegmentThumb else Color.Transparent)
-                    .selectable(selected = on, role = Role.RadioButton) { onSelect(index) }
-                    .padding(horizontal = 10.dp),
+                    .selectable(
+                        selected = on,
+                        role = Role.RadioButton,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(bounded = true, color = Palette.Accent),
+                    ) { onSelect(index) }
+                    .padding(horizontal = Dimens.Space2),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    style = UiType.option(compact).copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
+                    style = UiType.subheadline.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
                     color = if (on) Palette.SegmentThumbText else Palette.Text2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -944,8 +1178,15 @@ private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> U
     }
 }
 
+/** 行的内边距：左右 16pt，上下按 44pt 命中区补齐（矮屏 10、常态 12）。 */
 private fun Modifier.rowPadding(compact: Boolean) =
-    padding(horizontal = 20.dp, vertical = if (compact) 10.dp else 14.dp)
+    heightIn(min = if (compact) Dimens.RowMinHeight else Dimens.RowMinHeightWide)
+        .padding(horizontal = Dimens.RowSide, vertical = if (compact) 10.dp else Dimens.Space3)
+
+/** 列表行按下时的底色（HIG 列表行的灰闪，深色下压白、浅色下压黑）。 */
+@Composable
+private fun rowPressColor(): Color =
+    if (Palette.dark) Color(0x14FFFFFF) else Color(0x0F000000)
 
 /** 在这一行顶上画分隔线（左侧缩进、1 像素）。 */
 internal fun Modifier.groupDivider(): Modifier = drawBehind {
@@ -959,4 +1200,4 @@ private fun Modifier.hideFirstDivider(): Modifier = layout { measurable, constra
     layout(placeable.width, (placeable.height - 1).coerceAtLeast(0)) { placeable.place(0, -1) }
 }
 
-private val DIVIDER_INSET = 20.dp
+private val DIVIDER_INSET = Dimens.RowSide

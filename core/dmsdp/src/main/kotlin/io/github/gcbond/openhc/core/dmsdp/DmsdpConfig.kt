@@ -105,7 +105,12 @@ class DmsdpConfig(
                 require(value > 0) { "$name 必须是正整数" }
             }
             require(!density.isNaN() && !density.isInfinite() && density > 0) { "density 必须是有限正数" }
-            require(codec == CODEC_H264 || codec == CODEC_H265) { "codec 只能是 1（H.264）或 2（H.265）" }
+            // 只放 H.264：解码链（platform/media/DecoderCatalog、H264Sps）只实现 AVC，参数集解析也是 AVC 的。
+            // 以前这里允许 2（H.265），一旦有人把 codec 填成 2，手机会按 HEVC 编、车机建解码器失败，
+            // 表现是「正在投屏但没有画面」的静默黑屏，查起来非常费劲。要开 H.265 必须先把解码侧做完。
+            require(codec == CODEC_H264) {
+                "接收端只实现 H.264 解码，codec 只能是 1；填 2（H.265）会黑屏，要开先把解码侧做完"
+            }
             require(gop == null || gop > 0) { "gop 必须是正整数" }
             require(bitrate == null || bitrate > 0) { "bitrate 必须是正整数" }
         }

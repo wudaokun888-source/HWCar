@@ -1,5 +1,6 @@
 package io.github.gcbond.openhc.ui
 
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,11 +21,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -62,6 +65,23 @@ internal fun ColumnScope.WirelessScanContent(
     wide: Boolean,
 ) {
     val compact = LocalCompact.current
+    // 等扫码时车机上常是很暗的界面，二维码反光看不清：把窗口亮度提到 80%，离开这一页恢复系统亮度。
+    // 只动本应用自己的窗口（screenBrightness 是 per-window 的），不碰系统设置。
+    val activity = LocalContext.current.findActivity()
+    DisposableEffect(activity) {
+        val window = activity?.window
+        val previous = window?.attributes?.screenBrightness
+        if (window != null) {
+            window.attributes = window.attributes.apply { screenBrightness = SCAN_BRIGHTNESS }
+        }
+        onDispose {
+            if (window != null) {
+                window.attributes = window.attributes.apply {
+                    screenBrightness = previous ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                }
+            }
+        }
+    }
     if (wide && fillHeight) {
         Row(
             Modifier
@@ -269,3 +289,6 @@ internal fun WirelessIdleButtons(state: WirelessUiState, identityLoaded: Boolean
         else -> PillButton(start, actions.onStart, enabled = identityLoaded, wide = true)
     }
 }
+
+/** 等扫码时的窗口亮度（1f 是系统当前亮度）。 */
+private const val SCAN_BRIGHTNESS = 0.8f

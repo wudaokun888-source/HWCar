@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- 安卓 14 起前台服务要按类型声明权限。 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- 手机投屏：抓屏要挂在 mediaProjection 类型的前台服务上（安卓 14 起强制）。 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!--
         安卓 14 起 connectedDevice 类型的前台服务还要满足运行时前置条件之一（声明几种网络类普通权限之一、
         拿到蓝牙运行时权限，或已有 USB 设备授权）。开始等插线时手机还没插上、没有 USB 授权可用，
@@ -69,6 +71,12 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!--
+        「关于 → 检查更新」下载完要调系统的安装界面：安卓 8 起应用必须声明这个权限（运行时还要车主在
+        「安装未知应用」里允许本应用，没允许时应用会引导过去）。
+    -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- 有线连接要车机支持 USB 主机模式；不支持的车机仍可安装，只是用不了有线。 -->
     <uses-feature
         android:name="android.hardware.usb.host"
@@ -87,6 +95,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
@@ -160,5 +169,25 @@
                 <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
             </intent-filter>
         </receiver>
+
+        <!-- 手机投屏的发送端：抓屏 + 硬编 + 发给车机，退到后台/锁屏也继续。车机侧不需要这个服务。 -->
+        <service
+            android:name=".mirror.MirrorService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!--
+            「关于 → 检查更新」把新包下载到缓存目录，安装界面通过 FileProvider 读它；
+            只暴露 update/ 这一个子目录，别的文件不给外部访问。
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

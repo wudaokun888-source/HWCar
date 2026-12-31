@@ -12,6 +12,8 @@ import io.github.gcbond.openhc.R
 import io.github.gcbond.openhc.connection.DisplayPlan
 import io.github.gcbond.openhc.connection.ScreenSpec
 import io.github.gcbond.openhc.settings.AppSettings
+import io.github.gcbond.openhc.settings.VideoScale
+import io.github.gcbond.openhc.settings.ViewportPreferences
 
 /**
  * 设置页「画面」一组：帧率、界面大小、清晰度、全屏显示。分辨率不给选，一律按屏幕实际尺寸。改动在下次连接时生效。
@@ -24,6 +26,7 @@ internal fun PictureSettingsSection(settings: AppSettings, screen: ScreenSpec) {
         ResolutionSetting(settings, screen)
         UiScaleSetting(settings)
         ClaritySettingsSection()
+        ScaleSetting()
         FullScreenSetting(settings)
     }
 }
@@ -88,6 +91,32 @@ internal fun UiScaleSetting(settings: AppSettings) {
     ) { index ->
         percent = values[index]
         settings.uiScalePercent = values[index]
+    }
+}
+
+/**
+ * 画面比例：等比（留黑边）或铺满（裁掉超出部分）。和上面几项不同，这一项投屏中改也立刻生效——
+ * 它只影响画面往视图里怎么摆，不牵动编码参数，所以不用重连。
+ */
+@Composable
+internal fun ScaleSetting() {
+    val context = LocalContext.current
+    val prefs = remember(context) { ViewportPreferences(context) }
+    var scale by remember { mutableStateOf(prefs.scale) }
+    val options = VideoScale.entries
+    ChoiceRow(
+        title = stringResource(R.string.settings_scale),
+        summary = stringResource(R.string.settings_scale_summary),
+        options = options.map {
+            stringResource(if (it == VideoScale.FILL) R.string.settings_scale_fill else R.string.settings_scale_fit)
+        },
+        selected = options.indexOf(scale),
+        description = stringResource(
+            if (scale == VideoScale.FILL) R.string.settings_scale_fill_desc else R.string.settings_scale_fit_desc,
+        ) + "。" + stringResource(R.string.settings_scale_hint),
+    ) { index ->
+        scale = options[index]
+        prefs.scale = options[index]
     }
 }
 

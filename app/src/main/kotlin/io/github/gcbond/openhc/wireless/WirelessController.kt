@@ -42,7 +42,9 @@ import io.github.gcbond.openhc.platform.bluetooth.BluetoothStatus
 import io.github.gcbond.openhc.platform.bluetooth.RfcommClient
 import io.github.gcbond.openhc.platform.bluetooth.RfcommServer
 import io.github.gcbond.openhc.platform.log.Log
+import io.github.gcbond.openhc.diagnostics.LiveStats
 import io.github.gcbond.openhc.platform.media.VideoDecoder
+import io.github.gcbond.openhc.platform.media.VideoStats
 import io.github.gcbond.openhc.platform.wifi.CarHotspot
 import io.github.gcbond.openhc.platform.wifi.CarHotspotSettings
 import io.github.gcbond.openhc.platform.wifi.CarHotspotSwitch
@@ -1161,6 +1163,9 @@ class WirelessController(
     }
 
     private inner class DecoderListener(private val attemptId: Int) : VideoDecoder.Listener {
+        // 每秒一次的统计顺手留给「设置 → 诊断 → 实时指标」，不额外开线程。
+        override fun onStats(stats: VideoStats) = LiveStats.publish(stats)
+
         override fun onVideoSizeChanged(width: Int, height: Int) {
             post { if (attempt?.id == attemptId) apply(WirelessSignal.VideoSize(width, height)) }
         }

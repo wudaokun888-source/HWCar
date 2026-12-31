@@ -24,6 +24,8 @@ fun ProjectionSurface(
     modifier: Modifier = Modifier,
     immersive: Boolean = true,
     fullScreen: Boolean = true,
+    /** 铺满（裁掉超出部分）还是等比（留黑边），见 [io.github.gcbond.openhc.settings.VideoScale]。 */
+    fillScreen: Boolean = false,
     touchResetKey: Int = 0,
 ) {
     val latestOnInput by rememberUpdatedState(onInput)
@@ -32,16 +34,19 @@ fun ProjectionSurface(
     AndroidView(
         factory = { context ->
             val startedFullScreen = fullScreen
+            val startedFill = fillScreen
             ProjectionView(context).apply {
                 this.onInput = { latestOnInput(it) }
                 // 首次布局就要知道这次连接的全屏设置：实测投屏区域要带上它（见 ProjectionView.onSizeChanged）。
                 this.fullScreen = startedFullScreen
+                this.fillScreen = startedFill
             }
         },
         modifier = modifier,
         onRelease = { view -> view.attachDecoder(null) },
         update = { view ->
             view.fullScreen = fullScreen
+            view.fillScreen = fillScreen
             view.immersive = immersive
             view.setVideoSize(videoWidth, videoHeight)
             view.attachDecoder(decoder)

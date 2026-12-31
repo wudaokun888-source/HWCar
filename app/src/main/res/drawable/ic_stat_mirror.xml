@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通知栏图标：投屏符号（屏幕 + 三道弧），单色，系统会按主题染色。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,4h18a1,1 0,0 1,1 1v11a1,1 0,0 1,-1 1h-6.2v2.4h3.2a1,1 0,0 1,0 2H6a1,1 0,0 1,0 -2h3.2V17H3a1,1 0,0 1,-1 -1V5a1,1 0,0 1,1 -1zM4,6v9h16V6H4z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4,15v-2a6,6 0,0 1,6 6H8a4,4 0,0 0,-4 -4z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4,19m-1.4,0a1.4,1.4 0,1 1,2.8 0a1.4,1.4 0,1 1,-2.8 0" />
+</vector>

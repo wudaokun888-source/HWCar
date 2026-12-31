@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 设置 → 关于 → 诊断：上次异常退出 -->
+    <string name="diag_crash_title">上次异常退出</string>
+    <string name="diag_crash_hint">崩溃时自动记下时间、版本和调用栈，只存本机、不上传；留最近 3 次，导出的诊断包里会带上。</string>
+    <string name="diag_crash_none">没有异常退出记录</string>
+    <string name="diag_crash_summary">%1$s 崩溃过 %2$d 次</string>
+    <string name="diag_crash_latest">最近一次：%1$s</string>
+    <string name="diag_crash_detail">查看</string>
+    <string name="diag_crash_copy">复制内容</string>
+    <string name="diag_crash_clear">清除记录</string>
+    <string name="diag_crash_copied">已复制</string>
+    <string name="diag_crash_close">关闭</string>
+
+    <!-- 设置 → 诊断：实时指标（每秒刷新，只在投屏时有值） -->
+    <string name="diag_live_title">实时指标</string>
+    <string name="diag_live_hint">每秒刷新一次，只在投屏时有数。画面卡、花、黑的时候，把这几个数报过来最快定位。</string>
+    <string name="diag_live_none">没有在投屏</string>
+    <string name="diag_live_summary">%1$s · 上屏 %2$s 帧</string>
+    <string name="diag_live_size">画面 %1$d × %2$d</string>
+    <string name="diag_live_fps">收到 %1$s · 解出 %2$s · 上屏 %3$s 帧/秒</string>
+    <string name="diag_live_drop">本秒丢 %1$d 帧，累计丢 %2$d 帧</string>
+    <string name="diag_live_latency">解码 %1$s ms（峰值 %2$s ms）· 解码器 %3$s</string>
+    <string name="diag_live_unknown">—</string>
+    <string name="diag_live_wait_key">正在等关键帧（丢帧中）</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 检查更新下载下来的安装包放在缓存目录，安装界面通过 FileProvider 读它，不给外部直接访问。 -->
+<paths>
+    <cache-path name="update" path="update/" />
+</paths>

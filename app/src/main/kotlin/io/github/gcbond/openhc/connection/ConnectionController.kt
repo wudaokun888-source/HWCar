@@ -25,7 +25,9 @@ import io.github.gcbond.openhc.core.session.SocketRunner
 import io.github.gcbond.openhc.core.session.VideoParameters
 import io.github.gcbond.openhc.input.MediaKeys
 import io.github.gcbond.openhc.platform.log.Log
+import io.github.gcbond.openhc.diagnostics.LiveStats
 import io.github.gcbond.openhc.platform.media.VideoDecoder
+import io.github.gcbond.openhc.platform.media.VideoStats
 import io.github.gcbond.openhc.platform.net.VpnConsent
 import io.github.gcbond.openhc.platform.usb.PhoneUsbMode
 import io.github.gcbond.openhc.platform.usb.UsbDescriber
@@ -515,6 +517,9 @@ class ConnectionController(context: Context) {
     }
 
     private inner class DecoderListener(private val attemptId: Int) : VideoDecoder.Listener {
+        // 每秒一次的统计顺手留给「设置 → 诊断 → 实时指标」，不额外开线程。
+        override fun onStats(stats: VideoStats) = LiveStats.publish(stats)
+
         override fun onVideoSizeChanged(width: Int, height: Int) {
             post { if (attempt?.id == attemptId) apply(ConnectionSignal.VideoSize(width, height)) }
         }

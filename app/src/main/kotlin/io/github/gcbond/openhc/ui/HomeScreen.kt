@@ -2,7 +2,9 @@ package io.github.gcbond.openhc.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,8 +16,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -26,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -40,8 +43,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.gcbond.openhc.BuildConfig
@@ -91,6 +96,7 @@ internal fun HomeScreen(
     wirelessActions: WirelessActions,
     onShowProjection: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenMirror: () -> Unit,
 ) {
     val context = LocalContext.current
     val prefs = remember(context) { WirelessPreferences(context) }
@@ -125,7 +131,19 @@ internal fun HomeScreen(
                     .then(if (fill) Modifier else Modifier.verticalScroll(rememberScrollState()))
                     .padding(horizontal = side),
             ) {
-                HomeTopBar(onOpenSettings, Modifier.padding(top = if (compact) 10.dp else 18.dp))
+                HomeTopBar(onOpenSettings, Modifier.padding(top = if (compact) 8.dp else Dimens.Space3))
+                if (!compact) {
+                    // HIG 的 Large Title：标题给页面定身份，下面一行副标题说明它是什么（layout.md › Visual hierarchy）。
+                    Column(Modifier.padding(top = Dimens.Space3)) {
+                        Text(stringResource(R.string.app_name), style = UiType.largeTitle, color = Palette.Text)
+                        Text(
+                            stringResource(R.string.home_tagline),
+                            style = UiType.footnote,
+                            color = Palette.Muted,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
                 IdentityHomeNotice(identity, Modifier.padding(top = gap))
                 WifiRestoreCard(Modifier.padding(top = gap))
                 HomeBanners(wiredState, wireless, wiredOnly, wirelessActions, Modifier.padding(top = gap))
@@ -141,6 +159,7 @@ internal fun HomeScreen(
                     fillHeight = fill,
                     wide = wide,
                     onOpenReward = { supportOpen = true },
+                    onOpenMirror = onOpenMirror,
                     modifier = (if (fill) Modifier.weight(1f) else Modifier)
                         .fillMaxWidth()
                         .padding(top = gap, bottom = if (compact) 8.dp else 12.dp),
@@ -151,7 +170,7 @@ internal fun HomeScreen(
     }
 }
 
-/** 顶栏：左边「设置」（窄屏只留齿轮），正中深浅色切换，右边应用标记和名称。 */
+/** 导航栏：左边「设置」（窄屏只留齿轮），右边深浅色切换。品牌标记不在这里，卡片里已经有一处。 */
 @Composable
 private fun HomeTopBar(onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -165,7 +184,7 @@ private fun HomeTopBar(onOpenSettings: () -> Unit, modifier: Modifier = Modifier
                 }
             },
             end = {
-                AppMark()
+                ThemeToggle()
             },
         )
     }
@@ -188,6 +207,7 @@ private fun ConnectCard(
     fillHeight: Boolean,
     wide: Boolean,
     onOpenReward: () -> Unit,
+    onOpenMirror: () -> Unit,
     modifier: Modifier,
 ) {
     CardBox(modifier) {
@@ -217,14 +237,29 @@ private fun ConnectCard(
                 }
             }
             else -> if (wide) {
-                WideIdle(wired, wireless, identityLoaded, wiredOnly, actions, wirelessActions, carProfile, onOpenReward, Modifier.fillMaxWidth().weight(1f))
+                WideIdle(
+                    wired,
+                    wireless,
+                    identityLoaded,
+                    wiredOnly,
+                    actions,
+                    wirelessActions,
+                    carProfile,
+                    onOpenReward,
+                    onOpenMirror,
+                    Modifier.fillMaxWidth().weight(1f),
+                )
             } else {
                 Hero(
                     fillHeight,
                     top = { IdleHeader(carProfile) },
                     body = {
                         IdleLines(wireless, wiredOnly)
-                        Ways(wiredOnly, wide, Modifier.padding(top = if (LocalCompact.current) 12.dp else 18.dp))
+                        Ways(
+                            wiredOnly,
+                            Modifier.padding(top = if (LocalCompact.current) 12.dp else 18.dp),
+                            onOpenMirror = onOpenMirror,
+                        )
                     },
                     buttons = { IdleButtons(wired, wireless, identityLoaded, wiredOnly, actions, wirelessActions) },
                     support = { SupportChip(onOpenReward) },
@@ -250,6 +285,7 @@ private fun ColumnScope.WideIdle(
     wirelessActions: WirelessActions,
     carProfile: CarProfile,
     onOpenReward: () -> Unit,
+    onOpenMirror: () -> Unit,
     modifier: Modifier,
 ) {
     val compact = LocalCompact.current
@@ -281,13 +317,15 @@ private fun ColumnScope.WideIdle(
                     Spacer(Modifier.height(14.dp))
                 } else {
                     AppMark()
-                    Text(
-                        stringResource(R.string.home_tagline),
-                        style = UiType.cardText(compact).copy(fontSize = if (compact) 12.sp else 13.sp),
-                        color = Palette.Muted,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
+                    if (compact) {
+                        Text(
+                            stringResource(R.string.home_tagline),
+                            style = UiType.footnote,
+                            color = Palette.Muted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = Dimens.Space1),
+                        )
+                    }
                     CarChip(carProfile, Modifier.padding(top = if (compact) 8.dp else 12.dp))
                     Spacer(Modifier.height(if (compact) 14.dp else 22.dp))
                 }
@@ -312,13 +350,17 @@ private fun ColumnScope.WideIdle(
                     .weight(1.15f)
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = if (tight) Arrangement.Center else Arrangement.spacedBy(if (compact) 10.dp else 14.dp),
+                // 这一列作为一个整体在卡片里上下居中，和左边品牌区同一条中线。
+                verticalArrangement = Arrangement.Center,
             ) {
-                if (!tight) Spacer(Modifier.height(1.dp))
-                Ways(wiredOnly, wide = false, modifier = Modifier.fillMaxWidth())
+                // 只有卡片极矮（手机横屏那种一百多 dp）才省掉组名，正常高度按 HIG 的分组标题（13pt、次要色）给一行。
+                if (!ultraShort) {
+                    SectionHeader(stringResource(R.string.home_ways_header))
+                }
+                Ways(wiredOnly, modifier = Modifier.fillMaxWidth(), constrain = false, onOpenMirror = onOpenMirror)
                 if (!tight) {
                     CompositionLocalProvider(LocalCenteredText provides false) {
-                        IdleLines(wireless, wiredOnly)
+                        Box(Modifier.padding(top = Dimens.Space3)) { IdleLines(wireless, wiredOnly) }
                     }
                 }
             }
@@ -331,15 +373,17 @@ private fun ColumnScope.WideIdle(
 private fun IdleHeader(carProfile: CarProfile) {
     val compact = LocalCompact.current
     AppMark()
-    Text(
-        stringResource(R.string.home_tagline),
-        style = UiType.cardText(compact).copy(fontSize = if (compact) 12.sp else 13.sp),
-        color = Palette.Muted,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        modifier = Modifier.padding(top = 6.dp),
-    )
-    CarChip(carProfile, Modifier.padding(top = if (compact) 10.dp else 14.dp))
+    if (compact) {
+        Text(
+            stringResource(R.string.home_tagline),
+            style = UiType.footnote,
+            color = Palette.Muted,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.padding(top = Dimens.Space1),
+        )
+    }
+    CarChip(carProfile, Modifier.padding(top = if (compact) 10.dp else Dimens.Space3))
 }
 
 /**
@@ -423,61 +467,113 @@ private fun StatusHead(glyph: ImageVector, title: String, titleColor: Color) {
     )
 }
 
-/** 两种连法：一条一行（宽屏并排），每种一行图标、名称、一句话、箭头。 */
+/**
+ * 两种连法：一张分组卡里的两行（HIG list row：左侧 29pt 图标块、名称 17pt、一句话 13pt），
+ * 行高不小于 52pt，行间一条左侧缩进的细线；不做成交互行，所以不画箭头。
+ */
 @Composable
-private fun Ways(wiredOnly: Boolean, wide: Boolean, modifier: Modifier = Modifier) {
-    val scan: @Composable (Modifier) -> Unit = { m ->
-        WayTile(Glyphs.Wifi, stringResource(R.string.home_way_scan_title), stringResource(R.string.home_way_scan_text), m)
-    }
-    val cable: @Composable (Modifier) -> Unit = { m ->
-        WayTile(
-            Glyphs.Plug,
-            stringResource(R.string.home_way_cable_title),
-            stringResource(if (wiredOnly) R.string.home_way_cable_text_only else R.string.home_way_cable_text),
-            m,
+private fun Ways(
+    wiredOnly: Boolean,
+    modifier: Modifier = Modifier,
+    constrain: Boolean = true,
+    onOpenMirror: () -> Unit = {},
+) {
+    Column(
+        modifier
+            .then(if (constrain) Modifier.widthIn(max = WAY_TILE_MAX) else Modifier)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Dimens.CardRadius))
+            .background(Palette.Card),
+    ) {
+        if (wiredOnly) {
+            WayRow(
+                Glyphs.Plug,
+                stringResource(R.string.home_way_cable_title),
+                stringResource(R.string.home_way_cable_text_only),
+                first = true,
+            )
+        } else {
+            WayRow(
+                Glyphs.Wifi,
+                stringResource(R.string.home_way_scan_title),
+                stringResource(R.string.home_way_scan_text),
+                first = true,
+            )
+            WayRow(
+                Glyphs.Plug,
+                stringResource(R.string.home_way_cable_title),
+                stringResource(R.string.home_way_cable_text),
+                first = false,
+            )
+        }
+        // 第三种把画面弄上车机屏的办法：手机投屏（同款应用两端各用一半）。
+        WayRow(
+            Glyphs.Cast,
+            stringResource(R.string.home_way_mirror_title),
+            stringResource(R.string.home_way_mirror_text),
+            first = false,
+            onClick = onOpenMirror,
         )
-    }
-    when {
-        wiredOnly -> cable(modifier.widthIn(max = WAY_TILE_MAX).fillMaxWidth())
-        wide -> Row(
-            modifier.widthIn(max = WAY_TILE_MAX * 2 + 16.dp).fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            scan(Modifier.weight(1f).fillMaxHeight())
-            cable(Modifier.weight(1f).fillMaxHeight())
-        }
-        else -> Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            scan(Modifier.fillMaxWidth())
-            cable(Modifier.fillMaxWidth())
-        }
     }
 }
 
-private val WAY_TILE_MAX = 380.dp
+private val WAY_TILE_MAX = 560.dp
 
-/** 一种连法：左边渐变图标，中间名称和一句话，右边箭头。 */
+/** 一种连法：左侧主色小图标块，右侧名称和一句话。 */
 @Composable
-private fun WayTile(glyph: ImageVector, title: String, text: String, modifier: Modifier) {
+private fun WayRow(
+    glyph: ImageVector,
+    title: String,
+    text: String,
+    first: Boolean,
+    onClick: (() -> Unit)? = null,
+) {
     val compact = LocalCompact.current
     Row(
-        modifier
-            .clip(RoundedCornerShape(if (compact) 16.dp else 18.dp))
-            .background(Palette.SegmentBackground)
-            .padding(horizontal = if (compact) 14.dp else 18.dp, vertical = if (compact) 12.dp else 16.dp),
+        Modifier
+            .fillMaxWidth()
+            .then(if (first) Modifier else Modifier.groupDivider())
+            .heightIn(min = if (compact) 52.dp else 56.dp)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(bounded = true, color = Palette.Accent),
+                        role = Role.Button,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .padding(horizontal = Dimens.RowSide, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Space3),
     ) {
-        IconTile(glyph)
+        Box(
+            Modifier
+                .size(Dimens.IconTile)
+                .clip(RoundedCornerShape(7.dp))
+                .background(Palette.Tint),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(glyph, contentDescription = null, tint = Palette.Accent, modifier = Modifier.size(17.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = UiType.rowTitle(compact), color = Palette.Text, maxLines = 1)
             Text(
                 text,
                 style = UiType.rowSummary(compact),
                 color = Palette.Muted,
-                modifier = Modifier.padding(top = 2.dp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 1.dp),
             )
         }
-        Icon(Glyphs.Chevron, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(18.dp))
+        // 可点的行才给箭头：不能点的说明行（扫码、插线）右侧留白，不假装能点。
+        if (onClick != null) {
+            Icon(Glyphs.Chevron, contentDescription = null, tint = Palette.Muted, modifier = Modifier.size(14.dp))
+        }
     }
 }
 
@@ -598,28 +694,29 @@ private fun WiredButtons(state: ConnectionUiState, actions: HomeActions, onShowP
 @Composable
 private fun SupportChip(onClick: () -> Unit, modifier: Modifier = Modifier, short: Boolean = false) {
     val compact = LocalCompact.current
-    val tint = if (Palette.dark) Palette.Heart.copy(alpha = 0.22f) else Palette.Heart.copy(alpha = 0.10f)
     Row(
         modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(tint)
-            .clickable(onClick = onClick)
-            .padding(
-                horizontal = if (short) 12.dp else if (compact) 14.dp else 16.dp,
-                vertical = if (compact) 7.dp else 8.dp,
-            ),
+            .heightIn(min = Dimens.RowMinHeight)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = true, color = Palette.Heart),
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = if (short) 8.dp else Dimens.Space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             Glyphs.Heart,
             contentDescription = null,
             tint = Palette.Heart,
-            modifier = Modifier.size(if (compact) 15.dp else 16.dp),
+            modifier = Modifier.size(15.dp),
         )
         Spacer(Modifier.width(7.dp))
         Text(
             stringResource(if (short) R.string.home_support_short else R.string.home_support_author),
-            style = UiType.hint.copy(fontSize = if (compact) 12.sp else 13.sp, fontWeight = FontWeight.Medium),
+            style = UiType.footnote.copy(fontWeight = FontWeight.Medium),
             color = Palette.Heart,
             maxLines = 1,
         )

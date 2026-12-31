@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    自适应图标（安卓 8+）：渐变蓝底 + 白色投屏符号。背景满幅、由系统按各家形状裁；
+    前景的符号只占中间 60%，落在 66/108 的安全区里，圆形、方形、水滴形裁切都不会切到符号。
+    图像由 tools/make_icon.py 生成（4 倍超采样后缩小，边缘干净）。
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>

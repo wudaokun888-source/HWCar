@@ -1,6 +1,11 @@
 package io.github.gcbond.openhc.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -27,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -113,7 +119,14 @@ internal fun SettingsScreen(
                     .fillMaxSize()
                     .padding(horizontal = side),
             ) {
-                SettingsTopBar(onBack, showHint = rail, Modifier.padding(top = if (compact) 10.dp else 18.dp))
+                SettingsTopBar(onBack, Modifier.padding(top = if (compact) 8.dp else Dimens.Space3))
+                Text(
+                    stringResource(R.string.settings_apply_hint),
+                    style = UiType.footnote,
+                    color = Palette.Muted,
+                    modifier = Modifier.padding(top = Dimens.Space1)
+                        .then(if (rail) Modifier.widthIn(max = 320.dp) else Modifier.fillMaxWidth()),
+                )
                 if (rail) {
                     var selected by rememberSaveable { mutableStateOf(SettingsCategory.PICTURE) }
                     Row(
@@ -147,12 +160,6 @@ internal fun SettingsScreen(
                         }
                     }
                 } else {
-                    Text(
-                        stringResource(R.string.settings_apply_hint),
-                        style = UiType.footer(compact),
-                        color = Palette.Muted,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
                     Column(
                         Modifier
                             .weight(1f)
@@ -160,7 +167,7 @@ internal fun SettingsScreen(
                             .padding(top = 12.dp)
                             .verticalScroll(rememberScrollState())
                             .padding(bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (compact) Dimens.Space4 else Dimens.Space6),
                     ) {
                         for (category in SettingsCategory.values()) content(category)
                         VersionFooter()
@@ -177,7 +184,7 @@ private enum class SettingsCategory(val label: String) {
     PICTURE("画面"),
     CONNECTION("连接方式"),
     STARTUP("启动"),
-    AUDIO("声音（实验）"),
+    AUDIO("声音"),
     KEYS("方向盘按键"),
     ABOUT("关于"),
 }
@@ -231,71 +238,83 @@ private fun CategoryContent(
     }
 }
 
-/** 左边目录的一项：图标和名称，选中的那项底色高亮。 */
+/**
+ * 左边目录的一项：HIG 侧边栏的选中观感——8pt 圆角、淡蓝底、主色图标与文字，未选中是正文色；
+ * 行高 44pt（命中区下限），图标 18pt 与文字同高（sidebars.md › Best practices）。
+ */
 @Composable
 private fun NavItem(category: SettingsCategory, selected: Boolean, onClick: () -> Unit) {
     val compact = LocalCompact.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val bg by animateColorAsState(
+        when {
+            selected -> Palette.NavSelected
+            pressed -> if (Palette.dark) Color(0x14FFFFFF) else Color(0x0F000000)
+            else -> Color.Transparent
+        },
+        if (LocalMotionEnabled.current) tween(Motion.FAST_MS) else snap(),
+        label = "目录选中",
+    )
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = if (compact) 46.dp else 54.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) Palette.NavSelected else Color.Transparent)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .heightIn(min = if (compact) Dimens.RowMinHeight else Dimens.RowMinHeightWide)
+            .clip(RoundedCornerShape(8.dp))
+            .background(bg)
+            .selectable(
+                selected = selected,
+                role = Role.Tab,
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = Dimens.Space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             category.glyph(),
             contentDescription = null,
-            tint = if (selected) Palette.Accent else Palette.Muted,
-            modifier = Modifier.size(22.dp),
+            tint = if (selected) Palette.Accent else Palette.Text2,
+            modifier = Modifier.size(18.dp),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Dimens.Space2))
         Text(
             category.label,
-            style = UiType.nav(compact).copy(fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal),
-            color = if (selected) Palette.NavSelectedText else Palette.Text2,
+            style = UiType.body.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
+            color = if (selected) Palette.NavSelectedText else Palette.Text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** 顶栏：左边「返回」和「设置」，正中深浅色切换，右边一句生效说明（窄屏放到顶栏下面）。 */
+/**
+ * 顶栏：左边返回按钮 + 内联标题「设置」（HIG 导航栏标题 17pt Semibold），右边深浅色切换。
+ * 「下次连接生效」的说明从顶栏挪到列表上方一行 Footnote——它是页面级提示，不该和导航控件挤在一行
+ * （layout.md › Visual hierarchy：按重要度排序，导航控件与说明分属两层）。
+ */
 @Composable
-private fun SettingsTopBar(onBack: () -> Unit, showHint: Boolean, modifier: Modifier = Modifier) {
+private fun SettingsTopBar(onBack: () -> Unit, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val narrow = maxWidth < 520.dp
         TopBar(
             start = {
                 if (narrow) {
                     TopBarIconButton(Glyphs.Back, stringResource(R.string.action_back), onBack)
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(Dimens.Space2))
                 } else {
                     TopBarButton(stringResource(R.string.action_back), onBack, glyph = Glyphs.Back)
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(Dimens.Space3))
                 }
                 Text(
                     stringResource(R.string.settings_title),
-                    style = UiType.title(LocalCompact.current).copy(fontSize = if (narrow) 22.sp else 28.sp),
+                    style = UiType.headline,
                     color = Palette.Text,
                     maxLines = 1,
                 )
             },
-            end = {
-                if (showHint) {
-                    Text(
-                        stringResource(R.string.settings_apply_hint),
-                        style = UiType.footer(LocalCompact.current),
-                        color = Palette.Muted,
-                        textAlign = TextAlign.End,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 240.dp),
-                    )
-                }
-            },
+            end = { ThemeToggle() },
         )
     }
 }
@@ -305,11 +324,11 @@ private fun SettingsTopBar(onBack: () -> Unit, showHint: Boolean, modifier: Modi
 private fun VersionFooter() {
     Text(
         stringResource(R.string.home_version, BuildConfig.VERSION_NAME) + "\n" + stringResource(R.string.home_tagline),
-        style = UiType.footer(LocalCompact.current),
+        style = UiType.footnote,
         color = Palette.Muted,
         textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 20.dp),
+            .padding(top = Dimens.Space6),
     )
 }

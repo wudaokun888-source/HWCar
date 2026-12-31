@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 设置页：声音（实验） -->
-    <string name="settings_audio">声音（实验）</string>
+    <!-- 设置页：声音 -->
+    <string name="settings_audio">声音</string>
     <string name="settings_audio_enabled">把手机的声音放到车机上</string>
     <string name="settings_audio_hint">手机的音乐、导航播报用车机放，导航和音乐分开走两个声道；车机别的应用出声时，手机这边会暂停或压低。试验功能：车机放不出声时手机也不响，关掉就回到手机自己出声。下次连接生效。</string>
     <string name="settings_audio_delay">声音延后</string>
@@ -30,7 +30,7 @@
     <string name="settings_audio_preview_stream">已用 %1$d 号放了一段提示音。</string>
     <string name="settings_audio_preview_rejected">车机不认 %1$d 号，按「自动」放的。</string>
     <string name="settings_audio_preview_failed">试听失败：%1$s</string>
-    <string name="settings_audio_debug_title">调试开关（实验用）</string>
+    <string name="settings_audio_debug_title">调试开关（排障用）</string>
     <string name="settings_audio_debug_hint">只用来在真机上对比声音的编码、传输和分路，平时保持默认（PCM、TCP、多声道分流开）。</string>
     <string name="settings_audio_codec">音频编码</string>
     <string name="settings_audio_codec_pcm">PCM（不压缩，默认：延迟更低；某台手机在 PCM 下不出声会自动改用 AAC，记在下面）</string>

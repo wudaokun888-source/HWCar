@@ -71,6 +71,14 @@ class ProjectionView @JvmOverloads constructor(
     private var attachedDecoder: VideoDecoder? = null
     private var videoWidth = 0
     private var videoHeight = 0
+
+    /** 画面比例：true 铺满（裁掉超出部分，没有黑边），false 等比（留黑边）。改变后重新量一次。 */
+    var fillScreen: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+        }
     private var barsHidden = false
 
     init {
@@ -216,7 +224,7 @@ class ProjectionView @JvmOverloads constructor(
 
     private fun viewportFor(width: Int, height: Int): VideoViewport? =
         if (width > 0 && height > 0 && videoWidth > 0 && videoHeight > 0) {
-            VideoViewport(width, height, videoWidth, videoHeight)
+            VideoViewport(width, height, videoWidth, videoHeight, fill = fillScreen)
         } else {
             null
         }

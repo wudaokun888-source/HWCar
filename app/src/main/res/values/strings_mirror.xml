@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 手机投屏 -->
+    <string name="mirror_title">手机投屏</string>
+    <string name="mirror_intro">把手机的屏幕投到车机上看（只看画面，不能用车机反控手机）。两端都装 HWCar：车机这边接收，手机那边发送。</string>
+    <string name="mirror_role_car">我是车机：接收手机画面</string>
+    <string name="mirror_role_car_desc">在本机开一个接收口，等手机连进来</string>
+    <string name="mirror_role_phone">我是手机：把画面发给车机</string>
+    <string name="mirror_role_phone_desc">填车机上显示的地址，开始投</string>
+    <string name="mirror_car_address">车机地址</string>
+    <string name="mirror_car_waiting">等待手机连接…</string>
+    <string name="mirror_car_connected">已连接，画面来自手机</string>
+    <string name="mirror_car_hint">在手机上打开 HWCar → 手机投屏 → 选「我是手机」，填入上面的地址。手机和车机要在同一个网络（车机开的 Wi-Fi 热点或同一个路由器）。</string>
+    <string name="mirror_car_start">开始接收</string>
+    <string name="mirror_car_stop">停止接收</string>
+    <string name="mirror_car_failed">开始失败：%1$s</string>
+    <string name="mirror_car_no_address">没连上网络，先连 Wi-Fi 或开热点</string>
+    <string name="mirror_car_port">端口 %1$d</string>
+    <string name="mirror_phone_host">车机地址</string>
+    <string name="mirror_phone_host_hint">例如 192.168.43.1</string>
+    <string name="mirror_phone_start">开始投屏</string>
+    <string name="mirror_phone_stop">停止投屏</string>
+    <string name="mirror_phone_connecting">正在连接车机…</string>
+    <string name="mirror_phone_streaming">正在投屏：%1$d × %2$d</string>
+    <string name="mirror_phone_failed">投屏失败：%1$s</string>
+    <string name="mirror_phone_stopped">已停止</string>
+    <string name="mirror_phone_hint">点「开始投屏」后系统会问一次录屏权限，允许即可。投屏期间顶部会有一条常驻通知，点它能停止。锁屏、切到别的应用都不影响投屏。</string>
+    <string name="mirror_back_to_role">换一端</string>
+    <string name="mirror_notification_channel">手机投屏</string>
+    <string name="mirror_notification_title">正在把手机画面投到车机</string>
+    <string name="mirror_notification_text">点「停止」结束投屏</string>
+    <string name="mirror_notification_stop">停止</string>
+</resources>

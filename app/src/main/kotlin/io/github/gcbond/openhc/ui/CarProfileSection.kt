@@ -1,6 +1,7 @@
 package io.github.gcbond.openhc.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -331,11 +332,15 @@ internal fun CarMark(profile: CarProfile, size: androidx.compose.ui.unit.Dp, mod
     } else {
         Modifier.background(Brush.linearGradient(Palette.BrandGradient))
     }
+    val shape = RoundedCornerShape(size * 0.28f)
     Box(
         modifier
             .then(box)
-            .clip(RoundedCornerShape(size * 0.28f))
-            .then(tile),
+            .clip(shape)
+            .then(tile)
+            // 车标图是深色线条压在白底上的，白块在浅色主题里没有边界、像漏了底色，
+            // 补一圈分隔线把它做成一块明确的“标记”（HIG 用分隔线而不是阴影划分层次）。
+            .then(if (logo != null) Modifier.border(1.dp, Palette.Divider, shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         if (painter != null) {

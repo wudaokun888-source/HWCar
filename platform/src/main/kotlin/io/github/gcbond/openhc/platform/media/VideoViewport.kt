@@ -9,7 +9,14 @@ import kotlin.math.floor
  * 画面矩形（[left]、[top]、[width]、[height]）取整到像素：投屏视图就按这个矩形摆放显示画面的 Surface，
  * 触摸也按同一个矩形换算，两边不会差出半个像素。
  */
-data class VideoViewport(val viewWidth: Int, val viewHeight: Int, val videoWidth: Int, val videoHeight: Int) {
+data class VideoViewport(
+    val viewWidth: Int,
+    val viewHeight: Int,
+    val videoWidth: Int,
+    val videoHeight: Int,
+    /** 铺满：按「取大」缩放，画面四周超出视图的部分被裁掉（没有黑边）；默认按「取小」等比缩放，留黑边。 */
+    val fill: Boolean = false,
+) {
     val left: Int
     val top: Int
     val width: Int
@@ -18,13 +25,19 @@ data class VideoViewport(val viewWidth: Int, val viewHeight: Int, val videoWidth
     init {
         require(viewWidth > 0 && viewHeight > 0 && videoWidth > 0 && videoHeight > 0) { "尺寸必须是正数" }
         // 交叉相乘比较宽高比，避免浮点误差；用 Long 防溢出。
-        if (videoWidth.toLong() * viewHeight >= viewWidth.toLong() * videoHeight) {
+        val videoWider = videoWidth.toLong() * viewHeight >= viewWidth.toLong() * videoHeight
+        // 等比（默认）：取小的那个比例，留黑边。铺满：取大的那个比例，超出部分裁掉，left/top 会变成负数。
+        val fitByWidth = videoWider != fill
+        if (fitByWidth) {
             width = viewWidth
-            height = roundDiv(viewWidth.toLong() * videoHeight, videoWidth.toLong()).coerceIn(1, viewHeight)
+            height = roundDiv(viewWidth.toLong() * videoHeight, videoWidth.toLong())
+                .let { if (fill) maxOf(it, viewHeight) else it.coerceIn(1, viewHeight) }
         } else {
             height = viewHeight
-            width = roundDiv(viewHeight.toLong() * videoWidth, videoHeight.toLong()).coerceIn(1, viewWidth)
+            width = roundDiv(viewHeight.toLong() * videoWidth, videoHeight.toLong())
+                .let { if (fill) maxOf(it, viewWidth) else it.coerceIn(1, viewWidth) }
         }
+        // 居中摆放；铺满时 left/top 为负，左右（上下）裁掉的一样多。
         left = (viewWidth - width) / 2
         top = (viewHeight - height) / 2
     }

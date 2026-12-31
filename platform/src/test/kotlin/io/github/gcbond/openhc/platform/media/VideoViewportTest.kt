@@ -70,4 +70,31 @@ class VideoViewportTest {
         assertFailsWith<IllegalArgumentException> { VideoViewport(0, 480, 1280, 720) }
         assertFailsWith<IllegalArgumentException> { VideoViewport(800, 480, 1280, 0) }
     }
+
+    @Test
+    fun fillWideVideoCropsSides() {
+        // 1920×720 的宽屏画面铺满 1920×1080：按高度放大，左右各裁掉 480，上下不留黑边。
+        val vp = VideoViewport(1920, 1080, 1920, 720, fill = true)
+        assertEquals(1080, vp.height)
+        assertEquals(2880, vp.width)
+        assertEquals(-480, vp.left)
+        assertEquals(0, vp.top)
+        // 视图左上角对应画面横向 480/2880 处：左边缘被裁掉 480 个视图像素 = 320 个画面像素。
+        assertEquals(320, vp.videoX(0f))
+        assertEquals(1599, vp.videoX(1919.99f))
+        assertEquals(719, vp.videoY(1079.99f))
+        assertEquals(0f, vp.distanceOutside(0f, 0f))
+    }
+
+    @Test
+    fun fillTallVideoCropsTopAndBottom() {
+        // 竖屏 1080×2340 铺进 1920×1080：按宽度放大，上下各裁掉一截。
+        val vp = VideoViewport(1920, 1080, 1080, 2340, fill = true)
+        assertEquals(1920, vp.width)
+        assertEquals(4160, vp.height)
+        assertEquals(0, vp.left)
+        assertEquals((1080 - 4160) / 2, vp.top)
+        assertEquals(0, vp.videoX(0f))
+        assert(vp.videoY(0f) > 0)
+    }
 }

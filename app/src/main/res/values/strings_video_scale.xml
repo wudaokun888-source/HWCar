@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 设置 → 画面：画面比例 -->
+    <string name="settings_scale">画面比例</string>
+    <string name="settings_scale_summary">手机画面和车机屏不一个比例时怎么摆</string>
+    <string name="settings_scale_fit">等比</string>
+    <string name="settings_scale_fill">铺满</string>
+    <string name="settings_scale_fit_desc">等比：画面完整，四周留黑边</string>
+    <string name="settings_scale_fill_desc">铺满：没有黑边，手机屏比车机屏长出来的一截被裁掉</string>
+    <string name="settings_scale_hint">铺满会把手机顶部状态栏和底部导航键裁到屏幕外，看视频、看导航更满；需要点手机提示栏上的按钮时切回等比。投屏中也能改，立刻生效。</string>
+</resources>

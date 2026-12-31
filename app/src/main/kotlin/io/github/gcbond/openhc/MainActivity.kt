@@ -55,6 +55,7 @@ import io.github.gcbond.openhc.startup.BootStart
 import io.github.gcbond.openhc.startup.BootStartPolicy
 import io.github.gcbond.openhc.ui.HomeActions
 import io.github.gcbond.openhc.ui.HomeScreen
+import io.github.gcbond.openhc.ui.MirrorScreen
 import io.github.gcbond.openhc.ui.OpenHcTheme
 import io.github.gcbond.openhc.ui.Palette
 import io.github.gcbond.openhc.ui.ProjectionScreen
@@ -353,7 +354,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { HOME, SETTINGS, PROJECTION }
+private enum class Screen { HOME, SETTINGS, PROJECTION, MIRROR }
 
 @Composable
 /**
@@ -474,7 +475,9 @@ private fun AppRoot(
                 }
             },
             onOpenSettings = openSettings,
+            onOpenMirror = { screen = Screen.MIRROR },
         )
+        Screen.MIRROR -> MirrorScreen(onBack = { screen = Screen.HOME })
         Screen.SETTINGS -> {
             val screenSpec = remember { io.github.gcbond.openhc.connection.DisplayArea.screenFor(context, settings.fullScreen) }
             val systemBluetooth = remember { DeviceInfo.systemBluetoothAddress() }
