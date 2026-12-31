@@ -112,7 +112,8 @@ object UpdateChecker {
         try {
             val code = conn.responseCode
             if (code !in 200..299) throw IllegalStateException("服务器返回 $code")
-            val total = conn.contentLengthLong
+            // 用头字符串自己转：contentLengthLong 要 API 24，本应用最低支持 23。
+            val total = conn.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
             var done = 0L
             conn.inputStream.use { input ->
                 target.outputStream().use { output ->
